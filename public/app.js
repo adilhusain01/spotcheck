@@ -61,6 +61,24 @@ $("ask").addEventListener("click", async () => {
   loadStats();
 });
 
+$("asknl").addEventListener("click", async () => {
+  $("asknl").disabled = true;
+  $("nlresult").innerHTML = `<div class="result muted">The router is choosing cameras and paying them...</div>`;
+  try {
+    const r = await fetch("/api/demo-ask-anything", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: $("nl").value }) }).then((x) => x.json());
+    if (r.error) throw new Error(r.error);
+    const paid = r.askerPayment?.transaction;
+    $("nlresult").innerHTML = `<div class="result"><div style="font-size:17px">${esc(r.answer)}</div>
+      <div class="muted">Router bought from ${r.findings.map((f) => esc(f.camera)).join(" and ") || "no camera"}: ${esc(r.plan?.why)}</div>
+      <div class="row">${r.findings.map((f) => f.thumbnail ? `<img src="${f.thumbnail}" alt="Frame from ${esc(f.camera)}" style="width:140px;height:100px;object-fit:cover;border-radius:4px">` : "").join("")}</div>
+      <div class="row">${paid ? `<a href="${txLink(paid)}" target="_blank" rel="noopener">Asker paid router</a>` : ""}
+      ${r.findings.filter((f) => f.cameraPaymentTx).map((f) => `<a href="${txLink(f.cameraPaymentTx)}" target="_blank" rel="noopener">Router paid ${esc(f.camera.split(".")[0])}</a>`).join("")}
+      ${r.proof?.topic ? `<a href="${r.proof.topic}" target="_blank" rel="noopener">HCS log</a>` : ""}</div></div>`;
+  } catch (e) { $("nlresult").innerHTML = renderAnswer({ error: e.message }); }
+  $("asknl").disabled = false;
+  loadStats();
+});
+
 $("cams").addEventListener("click", async (e) => {
   const label = e.target.dataset?.check;
   if (!label) return;
@@ -87,6 +105,7 @@ const describe = (e) => ({
   "spotcheck": () => `Spot check ${e.camera}: card showed ${e.expected}, camera said ${e.seen ?? "nothing"}: ${e.verdict.toUpperCase()}${e.verdict === "fail" ? ", pruning it on ENS" : ""}`,
   "ens-updated": () => e.verdict === "fail" ? `ENS: ${e.camera} marked pruned and dropped from the index${e.refunds?.length ? `, bond refunded to ${e.refunds.map((r) => r.to).join(", ")}` : ""}` : `ENS: ${e.camera} score raised`,
   "error": () => `Error on ${e.camera}: ${e.message}`,
+  "plan": () => `Router planned "${e.question}": buy from ${e.cameras.join(", ") || "nobody"}`,
   "camera-online": () => `${e.camera} came online`,
   "camera-offline": () => `${e.camera} went offline`,
 }[e.type]?.() ?? e.type);
@@ -100,9 +119,10 @@ es.onmessage = (m) => {
   if (["camera-online", "camera-offline", "spotcheck", "ens-updated"].includes(e.type)) loadCameras(e.type === "ens-updated");
 };
 
-$("snippet").textContent = `npm i viem @x402/fetch @x402/hedera @hiero-ledger/sdk
-HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=<your ECDSA key> \\
-  node ask.mjs ev-cp-1 status
-# ask.mjs: ${location.origin}/ask.mjs`;
+$("snippet").textContent = `curl -O ${location.origin}/ask.mjs
+npm i viem @x402/fetch @x402/hedera @hiero-ledger/sdk
+export HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=<your testnet ECDSA key>
+node ask.mjs "Is the EV charger at Connaught Place free?"
+node ask.mjs ev-cp-1 status`;
 
 loadCameras(); loadStats(); setInterval(loadStats, 20_000);

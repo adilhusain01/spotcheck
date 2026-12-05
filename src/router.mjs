@@ -6,6 +6,7 @@ import { discoverCameras, PARENT, writeMany, writeRecords } from "./ens.mjs";
 import { emit } from "./events.mjs";
 import { hashscanTx, logToHcs, sendHbar } from "./hedera.mjs";
 import { cameraAccount, localCameras } from "./cameras.mjs";
+import { plan, summarise } from "./planner.mjs";
 import { VERTICALS } from "./verticals.mjs";
 import { payingFetch } from "./x402.mjs";
 
@@ -70,6 +71,32 @@ export async function ask(label, qid, payer) {
       topic: `https://hashscan.io/testnet/topic/${config.topicId}`,
     },
   };
+}
+
+// The agentic path: a plain question in, the router decides which cameras are worth paying for.
+export async function askAnything(question, payer) {
+  const active = (await cameras()).filter((c) => c.status === "active");
+  const p = await plan(question, active);
+  const chosen = (p.cameras ?? []).map((l) => active.find((c) => c.label === l)).filter(Boolean).slice(0, 2);
+  emit("plan", { question, cameras: chosen.map((c) => c.label), why: p.why, payer });
+  if (!chosen.length) return { question, answer: `No Spotcheck camera can answer that yet. ${p.why ?? ""}`.trim(), plan: p, findings: [] };
+  const findings = await Promise.all(chosen.map(async (cam) => {
+    // Use the planned question if this camera's kind offers it, otherwise its first question.
+    const offered = Object.keys(VERTICALS[cam.vertical]?.questions ?? {});
+    const qid = offered.includes(p.question_id) ? p.question_id : offered[0];
+    try {
+      const { body, cameraPaymentTx } = await buyAnswer(cam, qid, payer);
+      return { camera: cam.name, place: cam.place, answer: body.answer, frameHash: body.frameHash, hcs: body.hcs, cameraPaymentTx, thumbnail: body.thumbnail };
+    } catch (e) { return { camera: cam.name, place: cam.place, error: e.message }; }
+  }));
+  const bought = findings.filter((f) => !f.error);
+  const spent = bought.reduce((sum, f) => sum + Number(active.find((c) => c.name === f.camera).price), 0);
+  // An error response means x402 never settles, so the asker is not charged for nothing.
+  if (!bought.length) throw Object.assign(new Error(`The cameras chosen (${chosen.map((c) => c.label).join(", ")}) did not answer, so you were not charged.`), { status: 502 });
+  const answer = await summarise(question, bought.map(({ thumbnail, ...f }) => f));
+  const hcs = await logToHcs(router, { kind: "sale", question, cameras: bought.map((f) => f.camera), payer, earned: config.askAnythingPrice.toString(), spent: String(spent) });
+  emit("sale", { camera: bought.map((f) => f.camera.split(".")[0]).join(" + "), payer, earned: Number(config.askAnythingPrice), spent, hcs });
+  return { question, answer, plan: p, findings, proof: { routerSaleHcs: hcs, topic: `https://hashscan.io/testnet/topic/${config.topicId}` } };
 }
 
 // ---- Spot checks ----

@@ -5,7 +5,7 @@ import { config } from "./src/config.mjs";
 import { answer, attachPhoneHub, cameraAccount, isOnline, localCameras } from "./src/cameras.mjs";
 import { PARENT } from "./src/ens.mjs";
 import { bus, recentEvents } from "./src/events.mjs";
-import { ask, boardCode, cameras, payerOf, spotCheck } from "./src/router.mjs";
+import { ask, askAnything, boardCode, cameras, payerOf, spotCheck } from "./src/router.mjs";
 import { routerStats } from "./src/stats.mjs";
 import { VERTICALS } from "./src/verticals.mjs";
 import { createResourceServer, hbar, payingFetch } from "./src/x402.mjs";
@@ -29,6 +29,10 @@ app.use(paymentMiddleware({
     accepts: { scheme: "exact", network: config.network, payTo: config.router.accountId, price: hbar(config.askPrice) },
     description: "Ask a Spotcheck camera a question about its place, answered from a live frame",
   },
+  "GET /api/ask-anything": {
+    accepts: { scheme: "exact", network: config.network, payTo: config.router.accountId, price: hbar(config.askAnythingPrice) },
+    description: "Ask a plain question about a real place; the router picks and pays the cameras",
+  },
 }, createResourceServer()));
 
 const fail = (res, e) => res.status(e.status ?? 500).json({ error: e.message });
@@ -43,11 +47,25 @@ app.get("/api/ask", async (req, res) => {
   catch (e) { fail(res, e); }
 });
 
+app.get("/api/ask-anything", async (req, res) => {
+  try { res.json(await askAnything(String(req.query.question ?? "").slice(0, 300), payerOf(req))); }
+  catch (e) { fail(res, e); }
+});
+
 // The ask box on the website pays from a demo wallet we fund. Its payments are not counted as revenue.
 const demoFetch = payingFetch(config.accounts["test-asker"].accountId, config.accounts["test-asker"].key);
 app.post("/api/demo-ask", async (req, res) => {
   try {
     const r = await demoFetch(`http://localhost:${config.port}/api/ask?camera=${encodeURIComponent(req.body.camera)}&q=${encodeURIComponent(req.body.q)}`);
+    const body = await r.json();
+    const settled = r.headers.get("payment-response");
+    res.status(r.status).json({ ...body, askerPayment: settled ? JSON.parse(Buffer.from(settled, "base64")) : null });
+  } catch (e) { fail(res, e); }
+});
+
+app.post("/api/demo-ask-anything", async (req, res) => {
+  try {
+    const r = await demoFetch(`http://localhost:${config.port}/api/ask-anything?question=${encodeURIComponent(String(req.body.question ?? ""))}`);
     const body = await r.json();
     const settled = r.headers.get("payment-response");
     res.status(r.status).json({ ...body, askerPayment: settled ? JSON.parse(Buffer.from(settled, "base64")) : null });
