@@ -1,0 +1,91 @@
+// Camera agents. Each camera has its own Hedera account, sells answers over x402 and signs them.
+// A phone page holds the live camera and sends one fresh frame per paid question.
+import fs from "node:fs";
+import { WebSocketServer } from "ws";
+import { config } from "./config.mjs";
+import { emit } from "./events.mjs";
+import { logToHcs, sha256, signAnswer } from "./hedera.mjs";
+import { questionFor } from "./verticals.mjs";
+import { lookAt } from "./vision.mjs";
+
+const FILE = new URL("../data/cameras.json", import.meta.url);
+export const localCameras = () => (fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")) : {});
+export const cameraAccount = (label) => config.accounts[localCameras()[label]?.role];
+
+const phones = new Map(); // label -> websocket
+const pending = new Map(); // request id -> resolver
+
+export function attachPhoneHub(server) {
+  const wss = new WebSocketServer({ server, path: "/ws/camera" });
+  wss.on("connection", (ws) => {
+    let label;
+    ws.on("message", (raw) => {
+      const msg = JSON.parse(raw);
+      if (msg.type === "hello") {
+        const cam = localCameras()[msg.label];
+        if (!cam || cam.pair !== msg.pair) return ws.close(4001, "unknown camera or wrong pairing code");
+        label = msg.label;
+        phones.set(label, ws);
+        ws.send(JSON.stringify({ type: "ready", label }));
+        emit("camera-online", { camera: label });
+      } else if (msg.type === "frame" && pending.has(msg.id)) {
+        pending.get(msg.id)(msg.jpeg);
+        pending.delete(msg.id);
+      }
+    });
+    ws.on("close", () => {
+      if (label && phones.get(label) === ws) {
+        phones.delete(label);
+        emit("camera-offline", { camera: label });
+      }
+    });
+  });
+}
+
+export const isOnline = (label) => phones.has(label);
+
+function grabFrame(label) {
+  const ws = phones.get(label);
+  if (!ws) throw new Error(`camera ${label} is offline`);
+  const id = Math.random().toString(36).slice(2);
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error("camera did not send a frame in time")); }, 10_000);
+    pending.set(id, (jpeg) => { clearTimeout(timer); resolve(jpeg); });
+    ws.send(JSON.stringify({ type: "frame", id }));
+  });
+}
+
+// What a dishonest camera does: answers without looking, to collect fees.
+function madeUpAnswer(question) {
+  const out = {};
+  for (const key of Object.keys(question.fields)) {
+    if (key === "code") out.code = String(1000 + Math.floor(Math.random() * 9000));
+    else if (/blocked/.test(key)) out[key] = false;
+    else if (/free|working|open|visible|_on|operating/.test(key)) out[key] = true;
+    else out[key] = 0;
+  }
+  return { ...out, confidence: 0.95 };
+}
+
+// Called after the x402 payment to this camera is verified.
+export async function answer(label, vertical, qid, payer) {
+  const cam = localCameras()[label];
+  const acct = cameraAccount(label);
+  const question = questionFor(vertical, qid);
+  if (!cam || !acct || !question) throw new Error("unknown camera or question");
+
+  let result, frameHash = null, thumbnail = null;
+  if (cam.liar) {
+    result = madeUpAnswer(question);
+  } else {
+    const jpeg = await grabFrame(label);
+    frameHash = sha256(Buffer.from(jpeg, "base64"));
+    result = await lookAt(jpeg, question);
+    thumbnail = `data:image/jpeg;base64,${jpeg}`;
+  }
+  const payload = { camera: `${label}`, question: qid, answer: result, frameHash, at: new Date().toISOString() };
+  const signature = signAnswer(acct, payload);
+  const hcs = await logToHcs(acct, { kind: "answer", ...payload, payer, signature: signature.slice(0, 32) });
+  emit("answer", { camera: label, question: qid, answer: result, frameHash, payer, hcs });
+  return { ...payload, signature, hcs, thumbnail };
+}
