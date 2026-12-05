@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spotcheck: ask any camera</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Spotcheck</h1>
+      <p class="sub">Agents pay a camera a cent to answer a question about a real place, right now. Is the EV charger working and free? How long is the queue? Cameras are found by ENS name, paid over x402 on Hedera, and pruned when they lie.</p>
+    </div>
+    <div class="row muted" id="ids"></div>
+  </header>
+
+  <section class="stats" id="stats"></section>
+
+  <div class="grid">
+    <section class="panel stack">
+      <h2>Ask a camera</h2>
+      <label class="stack"><span class="muted">Camera</span><select id="camera"></select></label>
+      <label class="stack"><span class="muted">Question</span><select id="question"></select></label>
+      <div class="row"><button id="ask">Ask for <span id="price">0.05</span> HBAR</button><span class="muted">Paid from our demo wallet. Bring your own agent below.</span></div>
+      <div id="result"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Cameras on <span id="parent" class="name"></span></h2>
+      <div id="cams"></div>
+      <div class="row" style="margin-top:8px">
+        <input id="passcode" type="password" placeholder="Operator passcode" style="max-width:220px" autocomplete="off">
+        <span class="muted">needed to run a spot check</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>What the agents did</h2>
+      <ul class="feed" id="feed"></ul>
+    </section>
+
+    <section class="panel stack">
+      <h2>Bring your own agent</h2>
+      <p class="muted" style="margin:0">Any agent with a Hedera testnet account can ask. It finds the router through the ENS name, nothing else is hard-coded, and pays per question over x402.</p>
+      <pre id="snippet"></pre>
+    </section>
+  </div>
+</div>
+<script src="/app.js" type="module"></script>
+</body>
+</html>
