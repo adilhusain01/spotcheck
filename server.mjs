@@ -3,7 +3,7 @@ import express from "express";
 import http from "node:http";
 import { paymentMiddleware } from "@x402/express";
 import { config } from "./src/config.mjs";
-import { answer, attachPhoneHub, cameraAccount, isCctv, isOnline, localCameras, payoutOf } from "./src/cameras.mjs";
+import { answer, attachPhoneHub, cameraAccount, canAnswer, isCctv, isOnline, localCameras, payoutOf } from "./src/cameras.mjs";
 import { PARENT } from "./src/ens.mjs";
 import { bus, recentEvents } from "./src/events.mjs";
 import { ask, askAnything, boardCode, cameras, payerOf, spotCheck } from "./src/router.mjs";
@@ -133,7 +133,7 @@ app.get("/api/cameras", async (req, res) => {
     const list = await cameras(req.query.fresh === "1");
     res.json({
       parent: PARENT, router: config.router.accountId, topic: config.topicId, askPrice: config.askPrice.toString(),
-      cameras: list.map((c) => ({ ...c, price: c.price.toString(), online: isOnline(c.label) || isCctv(c.label) || !!localCameras()[c.label]?.liar,
+      cameras: list.map((c) => ({ ...c, price: c.price.toString(), online: canAnswer(c.label),
         frames: !!localCameras()[c.label]?.frames,
         questions: Object.entries(questionsOf(c.vertical)).map(([id, q]) => ({ id, label: q.label })) })),
     });

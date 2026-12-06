@@ -103,6 +103,21 @@ function grabCctvFrame(source, label) {
 
 export const isCctv = (label) => !!localCameras()[label]?.source;
 
+// Whether a camera can answer right now: a phone that is connected, an FTP camera whose newest
+// snapshot is fresh, a stream camera, or the demo liar (which never looks).
+export function canAnswer(label) {
+  const cam = localCameras()[label];
+  if (!cam) return false;
+  if (cam.liar) return true;
+  if (!cam.source) return phones.has(label);
+  if (!cam.source.startsWith("dir:")) return true;
+  try {
+    const dir = cam.source.slice(4);
+    const newest = Math.max(0, ...fs.readdirSync(dir).filter((f) => /\.jpe?g$/i.test(f)).map((f) => fs.statSync(path.join(dir, f)).mtimeMs));
+    return Date.now() - newest < MAX_SNAPSHOT_AGE_MS;
+  } catch { return false; }
+}
+
 function grabFrame(label) {
   const source = localCameras()[label]?.source;
   if (source) return grabCctvFrame(source, label);
