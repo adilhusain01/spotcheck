@@ -2,6 +2,7 @@
 
 import { RetakeStill } from "@/components/spotcheck-pages";
 import { useSpotcheck } from "@/spotcheck-store";
+import { usd } from "@/spotcheck-data";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { ACCENTS, useDashboard, type AnalyticsDashboardAccent } from "./context";
 import type { AnalyticsActivity, AnalyticsKpi, AnalyticsKpiIcon, AnalyticsPerson, AnalyticsPrStatus, AnalyticsPullRequest, AnalyticsRepository } from "./data";
@@ -437,8 +438,8 @@ function ReviewRow({ pr, index, selected, onOpen }: { pr: AnalyticsPullRequest; 
         </p>
       </div>
       <div className="diffstat">
-        <span className="diff-add" title="Router earned">+{(pr.additions / 100).toFixed(2)} ℏ</span>
-        <span className="diff-del" title="Paid to the camera">−{(pr.deletions / 100).toFixed(2)} ℏ</span>
+        <span className="diff-add" title={`Router earned ${(pr.additions / 100).toFixed(2)} HBAR`}>+{usd(pr.additions * 1e6)}</span>
+        <span className="diff-del" title={`Paid to the camera ${(pr.deletions / 100).toFixed(2)} HBAR`}>−{usd(pr.deletions * 1e6)}</span>
         <span className="diff-blocks" aria-hidden="true">
           {Array.from({ length: 5 }, (_, i) => (
             <i key={i} data-kind={i < greenBlocks ? "add" : "del"} />

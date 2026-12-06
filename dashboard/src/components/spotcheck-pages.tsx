@@ -134,7 +134,14 @@ export function GlobePage() {
 
 /* ───────────── Ask a camera ───────────── */
 
-type Result = { answer?: any; error?: string; thumbnail?: string; frameHash?: string; frameAt?: string; at?: string; label?: string; proof?: Record<string, string>; camera?: string; place?: string; findings?: any[]; plan?: any; question?: string };
+type Result = { answer?: any; error?: string; thumbnail?: string; frameHash?: string; frameAt?: string; at?: string; label?: string; proof?: Record<string, any>; camera?: string; place?: string; findings?: any[]; plan?: any; question?: string };
+
+// Proof entries are either a URL or a topic message {sequence, txId}; both become a HashScan link.
+const proofUrl = (v: any): string | null => {
+  if (typeof v === "string") return v;
+  if (v?.txId) { const [acct, ts] = String(v.txId).split("@"); return `https://hashscan.io/testnet/transaction/${acct}-${ts.replace(".", "-")}`; }
+  return null;
+};
 
 const HEADLINE = ["summary", "description", "scene", "answer"];
 const nice = (k: string) => k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -209,9 +216,9 @@ function AnswerCard({ r, busy, cam, price, any }: { r: Result | null; busy: bool
           <span>Paid {usd(price)} from the demo wallet{!any ? <> · the camera earned {usd(2_000_000)}</> : null}</span>
           {r.proof && (
             <span className="sc-result-links">
-              {r.proof.cameraAnswerHcs && <a href={r.proof.cameraAnswerHcs} target="_blank" rel="noreferrer">Signed answer</a>}
-              {r.proof.routerPaidCamera && <a href={r.proof.routerPaidCamera} target="_blank" rel="noreferrer">Camera payment</a>}
-              {r.proof.routerSaleHcs && <a href={r.proof.routerSaleHcs} target="_blank" rel="noreferrer">Sale record</a>}
+              {proofUrl(r.proof.cameraAnswerHcs) && <a href={proofUrl(r.proof.cameraAnswerHcs)!} target="_blank" rel="noreferrer">Signed answer</a>}
+              {proofUrl(r.proof.routerPaidCamera) && <a href={proofUrl(r.proof.routerPaidCamera)!} target="_blank" rel="noreferrer">Camera payment</a>}
+              {proofUrl(r.proof.routerSaleHcs) && <a href={proofUrl(r.proof.routerSaleHcs)!} target="_blank" rel="noreferrer">Sale record</a>}
             </span>
           )}
         </footer>

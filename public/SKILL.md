@@ -69,7 +69,7 @@ Tools: `list_cameras` (free), `ask_camera` (checks the frame hash when you buy t
   "answer": { "scene": "...", "things": ["..."], "people_count": 1, "notable": null, "confidence": 0.9 },
   "frameHash": "<sha256 of the photo>", "signature": "<camera's Hedera key signature>",
   "at": "<ISO time>",
-  "proof": { "cameraAnswerHcs": "<topic message>", "routerSaleHcs": "<topic message>",
+  "proof": { "cameraAnswerHcs": { "sequence": 75, "txId": "0.0.x@..." }, "routerSaleHcs": { "sequence": 76, "txId": "0.0.x@..." },
              "routerPaidCamera": "<HashScan link>", "topic": "<HashScan link>" } }
 ```
 

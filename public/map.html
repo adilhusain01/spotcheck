@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/tokens.css?v=11">
 <link rel="stylesheet" href="/style.css?v=11">
 <link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css">
-<link rel="stylesheet" href="/globe.css?v=15">
+<link rel="stylesheet" href="/globe.css?v=16">
 <script src="/config.js?v=11"></script>
 <style>
   body { min-height: 100svh; display: flex; flex-direction: column; }
@@ -25,6 +25,7 @@
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: #a9b3b8; }
   .dot.live { background: #2f9e5b; } .dot.pruned { background: var(--signal); }
   #map { min-height: 420px; }
+  @media (min-width: 761px) { body { height: 100svh; overflow: hidden; } }
   @media (max-width: 760px) { .maplayout { grid-template-columns: 1fr; grid-template-rows: 55svh auto; } #map { order: -1; } .side { border-right: 0; } }
 </style>
 </head>
