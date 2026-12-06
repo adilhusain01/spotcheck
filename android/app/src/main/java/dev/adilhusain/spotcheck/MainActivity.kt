@@ -10,6 +10,7 @@ import android.graphics.Matrix
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -71,17 +72,19 @@ class MainActivity : ComponentActivity() {
     private val signal = Color.parseColor("#D4541C")
     private val ok = Color.parseColor("#2F7A4F")
 
-    private val http = OkHttpClient.Builder().pingInterval(20, TimeUnit.SECONDS).build()
+    private val http = OkHttpClient()
     private val main = Handler(Looper.getMainLooper())
-    private val work = Executors.newSingleThreadExecutor()
     private val clock = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-    private var socket: WebSocket? = null
-    private var running = false
-    private var live = false
-    private var answered = 0
-    private var serverPayTo: String? = null
-    private var imageCapture: ImageCapture? = null
-    private val prefs by lazy { getPreferences(MODE_PRIVATE) }
+    private val render = { renderCamera() }
+    // Shared with the camera service. The first build kept these in the activity's own file; carry them over once.
+    private val prefs by lazy {
+        getSharedPreferences("camera", MODE_PRIVATE).also { shared ->
+            val old = getPreferences(MODE_PRIVATE)
+            if (!shared.contains("label") && old.contains("label")) shared.edit()
+                .putString("label", old.getString("label", "")).putString("pair", old.getString("pair", ""))
+                .putString("payTo", old.getString("payTo", "")).apply()
+        }
+    }
     private val dp by lazy { resources.displayMetrics.density }
     private fun px(v: Int) = (v * dp).toInt()
 
@@ -103,8 +106,8 @@ class MainActivity : ComponentActivity() {
     private val tabs = mutableListOf<View>()
     private val tabKeys = mutableListOf<TextView>()
 
-    private val askCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) openCamera() else setActivity("Spotcheck needs the camera to answer questions.")
+    private val askPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+        if (granted[Manifest.permission.CAMERA] == true) startIfPaired() else setActivity("Spotcheck needs the camera to answer questions.")
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -116,17 +119,27 @@ class MainActivity : ComponentActivity() {
         }
         val paired = !prefs.getString("label", "").isNullOrBlank() && !prefs.getString("pair", "").isNullOrBlank()
         show(if (paired) 0 else 2)
-        if (paired) toggle() // a paired spare phone goes live on its own whenever the app opens
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) openCamera()
-        else askCamera.launch(Manifest.permission.CAMERA)
+        val wanted = listOfNotNull(Manifest.permission.CAMERA, if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null)
+        if (wanted.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }) startIfPaired()
+        else askPermissions.launch(wanted.toTypedArray())
         refreshEarnings()
         main.postDelayed(object : Runnable { override fun run() { refreshEarnings(); main.postDelayed(this, 30_000) } }, 30_000)
     }
 
-    override fun onDestroy() {
-        running = false
-        socket?.close(1000, "app closed")
-        super.onDestroy()
+    // The camera keeps running in its service; the screen only shows it while visible.
+    override fun onStart() {
+        super.onStart()
+        Hub.listen(render); Hub.preview.surfaceProvider = preview.surfaceProvider; renderCamera()
+    }
+
+    override fun onStop() {
+        Hub.unlisten(render); Hub.preview.surfaceProvider = null
+        super.onStop()
+    }
+
+    // A paired spare phone goes live on its own whenever the app opens.
+    private fun startIfPaired() {
+        if (!prefs.getString("label", "").isNullOrBlank() && !prefs.getString("pair", "").isNullOrBlank() && Hub.state == Hub.State.OFF) CameraService.start(this)
     }
 
     // ---------- Layout ----------
@@ -240,17 +253,20 @@ class MainActivity : ComponentActivity() {
         }
         panel.addView(startKey, LinearLayout.LayoutParams(-1, px(48)).apply { topMargin = px(12) })
         frame.addView(panel, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(px(12), 0, px(12), px(12)) })
-        renderCamera()
-        setActivity("Nothing sent yet. Each paid question takes one photo.")
         return frame
     }
 
     private fun renderCamera() {
-        val (text, dot, bg) = when {
-            live -> Triple("Live · ${prefs.getString("label", "")}", Color.parseColor("#5FD38D"), Color.argb(220, 22, 27, 30))
-            running -> Triple("Connecting", Color.parseColor("#F0B252"), Color.argb(220, 22, 27, 30))
-            else -> Triple("Offline", Color.parseColor("#A9B3B8"), Color.argb(220, 22, 27, 30))
+        val running = Hub.state != Hub.State.OFF
+        val (text, dot, bg) = when (Hub.state) {
+            Hub.State.LIVE -> Triple("Live · ${prefs.getString("label", "")}", Color.parseColor("#5FD38D"), Color.argb(220, 22, 27, 30))
+            Hub.State.CONNECTING -> Triple("Connecting", Color.parseColor("#F0B252"), Color.argb(220, 22, 27, 30))
+            Hub.State.OFF -> Triple("Off", Color.parseColor("#A9B3B8"), Color.argb(220, 22, 27, 30))
         }
+        Hub.lastPhoto?.let { lastPhoto.setImageBitmap(it) }
+        activity.text = Hub.problem ?: if (Hub.answered == 0) "Nothing sent yet. Each paid question takes one photo."
+            else "${clock.format(Date(Hub.lastAt))} · ${Hub.answered} paid ${if (Hub.answered == 1) "question" else "questions"} answered"
+        if (Hub.problem?.startsWith("Wrong") == true) show(2)
         badge.text = "●  $text"
         badge.setTextColor(paper)
         badge.background = rounded(bg, 6)
@@ -304,7 +320,12 @@ class MainActivity : ComponentActivity() {
         addView(pairInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(6) })
         addView(key("Save and go to camera") { savePairing() }, LinearLayout.LayoutParams(-1, px(48)).apply { topMargin = px(16) })
 
-        addView(small("Server", soft, 28))
+        addView(small("Running in the background", soft, 28))
+        addView(small("The camera keeps answering with the screen off. Some phones still close it to save battery; this asks yours not to.", faint, 4))
+        addView(key("Keep it running", solid = false) {
+            startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+        }, LinearLayout.LayoutParams(-1, px(48)).apply { topMargin = px(10) })
+        addView(small("Server", soft, 24))
         addView(TextView(this@MainActivity).apply { text = server; textSize = 13f; setTextColor(ink); typeface = Typeface.MONOSPACE; setPadding(0, px(4), 0, 0) })
         addView(small("Photos travel over an encrypted connection the phone opens itself, on Wi-Fi or mobile data. No ports to open.", faint, 6))
         addView(small("Privacy", soft, 20))
@@ -320,7 +341,7 @@ class MainActivity : ComponentActivity() {
         prefs.edit().putString("label", l).putString("pair", p).apply()
         hideKeyboard()
         show(0)
-        if (running) reconnect() else toggle()
+        if (Hub.state != Hub.State.OFF) reconnect() else toggle()
     }
 
     private fun savePayTo() {
@@ -329,107 +350,23 @@ class MainActivity : ComponentActivity() {
         prefs.edit().putString("payTo", id).apply()
         hideKeyboard()
         toast(if (id.isEmpty()) "Payments go to the camera's own account." else "Saved. Payments go to $id.")
-        if (running) reconnect()
+        if (Hub.state != Hub.State.OFF) reconnect()
         refreshEarnings()
     }
 
     private fun toggle() {
-        if (running) {
-            running = false; live = false
-            socket?.close(1000, "stopped")
-            renderCamera()
-            return
-        }
+        if (Hub.state != Hub.State.OFF) { CameraService.stop(this); return }
         if (prefs.getString("label", "").isNullOrBlank() || prefs.getString("pair", "").isNullOrBlank()) {
             toast("Pair the camera in Settings first."); show(2); return
         }
-        running = true
-        connect()
+        Hub.problem = null
+        CameraService.start(this)
     }
 
-    private fun reconnect() { live = false; socket?.close(1000, "settings changed") /* onClosed reconnects */ }
-
-    private fun connect() {
-        if (!running) return
-        renderCamera()
-        socket = http.newWebSocket(Request.Builder().url(server).build(), object : WebSocketListener() {
-            override fun onOpen(ws: WebSocket, response: Response) {
-                val hello = JSONObject().put("type", "hello").put("label", prefs.getString("label", "")).put("pair", prefs.getString("pair", ""))
-                prefs.getString("payTo", "")?.takeIf { it.isNotEmpty() }?.let { hello.put("payTo", it) }
-                ws.send(hello.toString())
-            }
-
-            override fun onMessage(ws: WebSocket, text: String) {
-                val msg = JSONObject(text)
-                when (msg.optString("type")) {
-                    "ready" -> main.post { live = true; serverPayTo = msg.optString("payTo").ifEmpty { null }; renderCamera(); refreshEarnings() }
-                    "frame" -> main.post { sendPhoto(ws, msg.getString("id")) }
-                }
-            }
-
-            override fun onClosing(ws: WebSocket, code: Int, reason: String) {
-                ws.close(code, null)
-                if (code == 4001) main.post {
-                    running = false; live = false; renderCamera()
-                    toast("Wrong camera name or pairing code."); show(2)
-                }
-            }
-
-            override fun onClosed(ws: WebSocket, code: Int, reason: String) = retry(0)
-            override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) = retry(5_000)
-        })
-    }
-
-    private fun retry(delay: Long) {
-        main.post {
-            live = false; renderCamera()
-            if (running) main.postDelayed({ connect() }, delay)
-        }
-    }
-
-    // One photo per paid question: taken now, scaled to 768 px, sent as a JPEG, and shown on the Camera tab.
-    private fun sendPhoto(ws: WebSocket, id: String) {
-        val capture = imageCapture ?: run { setActivity("The camera is not open."); return }
-        capture.takePicture(work, object : ImageCapture.OnImageCapturedCallback() {
-            override fun onCaptureSuccess(image: ImageProxy) {
-                try {
-                    val (jpeg, bitmap) = shrink(image)
-                    ws.send(JSONObject().put("type", "frame").put("id", id).put("jpeg", Base64.encodeToString(jpeg, Base64.NO_WRAP)).toString())
-                    answered++
-                    main.post {
-                        lastPhoto.setImageBitmap(bitmap)
-                        setActivity("${clock.format(Date())} · $answered paid ${if (answered == 1) "question" else "questions"} answered")
-                    }
-                    main.postDelayed({ refreshEarnings() }, 8_000)
-                } finally { image.close() }
-            }
-            override fun onError(e: ImageCaptureException) { setActivity("Could not take a photo: ${e.message}") }
-        })
-    }
-
-    private fun shrink(image: ImageProxy): Pair<ByteArray, Bitmap> {
-        val buffer = image.planes[0].buffer
-        val bytes = ByteArray(buffer.remaining()).also { buffer.get(it) }
-        val full = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-        val scale = 768f / maxOf(full.width, full.height)
-        val matrix = Matrix().apply { postScale(scale, scale); postRotate(image.imageInfo.rotationDegrees.toFloat()) }
-        val small = Bitmap.createBitmap(full, 0, 0, full.width, full.height, matrix, true)
-        return ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray() to small
-    }
-
-    private fun openCamera() {
-        val future = ProcessCameraProvider.getInstance(this)
-        future.addListener({
-            val provider = future.get()
-            val shown = Preview.Builder().build().also { it.surfaceProvider = preview.surfaceProvider }
-            imageCapture = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
-            provider.unbindAll()
-            provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, shown, imageCapture)
-        }, ContextCompat.getMainExecutor(this))
-    }
+    private fun reconnect() = CameraService.reconnect(this)
 
     // The account that is actually paid: the one typed in, or the camera's own as the server reported it.
-    private fun paidAccount(): String? = prefs.getString("payTo", "")?.takeIf { hederaId.matches(it) } ?: serverPayTo
+    private fun paidAccount(): String? = prefs.getString("payTo", "")?.takeIf { hederaId.matches(it) } ?: Hub.payTo
 
     private fun refreshEarnings() {
         val id = paidAccount()
