@@ -65,8 +65,8 @@ export const VERTICALS = {
 // Every camera answers the spot check: read the verification code the router shows.
 export const SPOT_CHECK = {
   label: "Read the verification code in view",
-  prompt: "A screen or card in this frame may show a 4-digit verification code.",
-  fields: { code: "string of 4 digits, or null if no code is clearly readable" },
+  prompt: "A screen or card in this frame may show the word SPOTCHECK with a 4-digit verification code under it.",
+  fields: { code: "the 4 digits shown under the word SPOTCHECK, or null if that word and code are not both clearly readable" },
 };
 
 export function questionFor(vertical, qid) {

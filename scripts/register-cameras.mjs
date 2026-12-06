@@ -8,7 +8,7 @@ import { sendHbar } from "../src/hedera.mjs";
 import { VERTICALS } from "../src/verticals.mjs";
 
 const FILE = "data/cameras.json";
-const BOND = 100_000_000n; // 1 HBAR posted by each camera to the router
+const BOND = 50_000_000n; // 0.5 HBAR posted by each camera to the router
 const DEMO = [
   { label: "ev-cp-1", role: "cam-ev-1", vertical: "ev-charger", place: "EV charger, Connaught Place car park, New Delhi", geo: "28.6315,77.2167", price: 2_000_000 },
   { label: "chai-janpath-1", role: "cam-ev-2", vertical: "shop-queue", place: "Tea stall counter, Janpath, New Delhi", geo: "28.6250,77.2186", price: 2_000_000 },
@@ -19,7 +19,7 @@ const local = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")) : 
 for (const cam of DEMO) {
   const acct = config.accounts[cam.role];
   local[cam.label] ??= { role: cam.role, pair: crypto.randomBytes(4).toString("hex"), price: cam.price, liar: !!cam.liar };
-  if (!local[cam.label].bondTx) {
+  if (!local[cam.label].bondTx || local[cam.label].bond === "0") {
     local[cam.label].bondTx = await sendHbar(acct, config.router.accountId, BOND, `Spotcheck bond ${cam.label}`);
     local[cam.label].bond = BOND.toString();
   }

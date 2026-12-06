@@ -10,6 +10,7 @@ import { lookAt } from "./vision.mjs";
 
 const FILE = new URL("../data/cameras.json", import.meta.url);
 export const localCameras = () => (fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")) : {});
+export const saveLocalCameras = (data) => fs.writeFileSync(FILE, JSON.stringify(data, null, 2));
 export const cameraAccount = (label) => config.accounts[localCameras()[label]?.role];
 
 const phones = new Map(); // label -> websocket

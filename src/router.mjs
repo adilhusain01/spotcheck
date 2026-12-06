@@ -5,7 +5,7 @@ import { config } from "./config.mjs";
 import { discoverCameras, PARENT, writeMany, writeRecords } from "./ens.mjs";
 import { emit } from "./events.mjs";
 import { hashscanTx, logToHcs, sendHbar } from "./hedera.mjs";
-import { cameraAccount, localCameras } from "./cameras.mjs";
+import { cameraAccount, localCameras, saveLocalCameras } from "./cameras.mjs";
 import { plan, summarise } from "./planner.mjs";
 import { VERTICALS } from "./verticals.mjs";
 import { payingFetch } from "./x402.mjs";
@@ -111,11 +111,20 @@ export function boardCode() {
 export async function spotCheck(label) {
   const cam = (await cameras(true)).find((c) => c.label === label);
   if (!cam || cam.status !== "active") throw Object.assign(new Error("camera not active"), { status: 404 });
-  const { code, previous } = boardCode();
   emit("spotcheck-start", { camera: label });
-  const { body, cameraPaymentTx } = await buyAnswer(cam, "spotcheck", router.accountId);
-  const seen = body.answer?.code ? String(body.answer.code).replace(/\D/g, "") : null;
-  const verdict = !seen ? "inconclusive" : seen === code || seen === previous ? "pass" : "fail";
+  // One misread digit must not prune an honest camera: a mismatch is checked again at once,
+  // and only two confident wrong codes in a row count as a fail.
+  const read = async () => {
+    const { code, previous } = boardCode();
+    const { body, cameraPaymentTx } = await buyAnswer(cam, "spotcheck", router.accountId);
+    const seen = body.answer?.code ? String(body.answer.code).replace(/\D/g, "") : null;
+    const outcome = !seen || seen.length !== 4 ? "inconclusive" : seen === code || seen === previous ? "pass" : "mismatch";
+    return { code, seen, outcome, cameraPaymentTx };
+  };
+  let r = await read();
+  if (r.outcome === "mismatch") r = { ...(await read()), first: r.seen };
+  const { code, seen, cameraPaymentTx } = r;
+  const verdict = r.outcome === "mismatch" ? "fail" : r.outcome;
   const hcs = await logToHcs(router, { kind: "spotcheck", camera: cam.name, expected: code, seen, verdict, cameraPaymentTx });
   const name = `${label}.${PARENT}`;
   emit("spotcheck", { camera: label, expected: code, seen, verdict, hcs });
@@ -143,7 +152,9 @@ async function prune(cam, reason) {
     },
     [PARENT]: { "spotcheck.cameras": remaining.join(","), "spotcheck.pruned": [...new Set(pruned)].join(",") },
   });
-  const bond = BigInt(localCameras()[cam.label]?.bond ?? 0);
+  const local = localCameras();
+  const bond = BigInt(local[cam.label]?.bond ?? 0);
+  if (local[cam.label]) { local[cam.label].bond = "0"; delete local[cam.label].bondTx; saveLocalCameras(local); } // the bond is spent once
   const askers = [...new Set(recentAskers.get(cam.label) ?? [])].filter((a) => a && a !== router.accountId);
   const refunds = [];
   if (bond > 0n && askers.length) {

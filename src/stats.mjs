@@ -15,7 +15,8 @@ export async function routerStats() {
   for (const t of txs.transactions ?? []) {
     if (t.result !== "SUCCESS") continue;
     const memo = Buffer.from(t.memo_base64 ?? "", "base64").toString();
-    if (memo.startsWith("Spotcheck bond")) continue; // bonds are held, not earned
+    // Bonds are held for cameras, and refunds return a slashed bond to askers: neither is trade.
+    if (memo.startsWith("Spotcheck bond") || memo.startsWith("Spotcheck refund")) continue;
     const mine = t.transfers.find((x) => x.account === id)?.amount ?? 0;
     if (mine > 0) {
       earned += mine; sales++;

@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import express from "express";
 import http from "node:http";
 import { paymentMiddleware } from "@x402/express";
@@ -11,6 +12,7 @@ import { VERTICALS } from "./src/verticals.mjs";
 import { createResourceServer, hbar, payingFetch } from "./src/x402.mjs";
 
 const app = express();
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "2mb" }));
 
 const labelOf = (ctx) => ctx.path.split("/")[2];
@@ -35,6 +37,30 @@ app.use(paymentMiddleware({
   },
 }, createResourceServer()));
 
+// Operator-only routes refuse when no passcode is configured, rather than opening up.
+const isOperator = (req) => !!process.env.OPERATOR_PASSCODE && req.get("x-operator") === process.env.OPERATOR_PASSCODE;
+
+// The demo wallet pays for website asks, so they are rate limited per visitor and overall.
+const demoHits = new Map();
+let demoHour = { start: Date.now(), count: 0 };
+function demoLimit(req, res, next) {
+  const now = Date.now();
+  if (now - demoHour.start > 3_600_000) demoHour = { start: now, count: 0 };
+  const ip = req.ip;
+  if (now - (demoHits.get(ip) ?? 0) < 15_000) return res.status(429).json({ error: "One demo question every 15 seconds, please." });
+  if (++demoHour.count > 60) return res.status(429).json({ error: "The demo wallet's hourly budget is spent. Ask from your own agent below." });
+  demoHits.set(ip, now);
+  next();
+}
+// Frames go only to the website's own demo asks; paying agents get the fields, hash and signature.
+const DEMO_TOKEN = crypto.randomBytes(16).toString("hex");
+const withFrames = (req) => req.get("x-demo-token") === DEMO_TOKEN;
+const stripFrames = (body) => {
+  delete body.thumbnail;
+  for (const f of body.findings ?? []) delete f.thumbnail;
+  return body;
+};
+
 const fail = (res, e) => res.status(e.status ?? 500).json({ error: e.message });
 
 app.get("/cam/:label/answer", async (req, res) => {
@@ -43,29 +69,35 @@ app.get("/cam/:label/answer", async (req, res) => {
 });
 
 app.get("/api/ask", async (req, res) => {
-  try { res.json(await ask(String(req.query.camera), String(req.query.q), payerOf(req))); }
+  try {
+    const body = await ask(String(req.query.camera), String(req.query.q), payerOf(req));
+    res.json(withFrames(req) ? body : stripFrames(body));
+  }
   catch (e) { fail(res, e); }
 });
 
 app.get("/api/ask-anything", async (req, res) => {
-  try { res.json(await askAnything(String(req.query.question ?? "").slice(0, 300), payerOf(req))); }
+  try {
+    const body = await askAnything(String(req.query.question ?? "").slice(0, 300), payerOf(req));
+    res.json(withFrames(req) ? body : stripFrames(body));
+  }
   catch (e) { fail(res, e); }
 });
 
 // The ask box on the website pays from a demo wallet we fund. Its payments are not counted as revenue.
 const demoFetch = payingFetch(config.accounts["test-asker"].accountId, config.accounts["test-asker"].key);
-app.post("/api/demo-ask", async (req, res) => {
+app.post("/api/demo-ask", demoLimit, async (req, res) => {
   try {
-    const r = await demoFetch(`http://localhost:${config.port}/api/ask?camera=${encodeURIComponent(req.body.camera)}&q=${encodeURIComponent(req.body.q)}`);
+    const r = await demoFetch(`http://localhost:${config.port}/api/ask?camera=${encodeURIComponent(req.body.camera)}&q=${encodeURIComponent(req.body.q)}`, { headers: { "x-demo-token": DEMO_TOKEN } });
     const body = await r.json();
     const settled = r.headers.get("payment-response");
     res.status(r.status).json({ ...body, askerPayment: settled ? JSON.parse(Buffer.from(settled, "base64")) : null });
   } catch (e) { fail(res, e); }
 });
 
-app.post("/api/demo-ask-anything", async (req, res) => {
+app.post("/api/demo-ask-anything", demoLimit, async (req, res) => {
   try {
-    const r = await demoFetch(`http://localhost:${config.port}/api/ask-anything?question=${encodeURIComponent(String(req.body.question ?? ""))}`);
+    const r = await demoFetch(`http://localhost:${config.port}/api/ask-anything?question=${encodeURIComponent(String(req.body.question ?? "").slice(0, 300))}`, { headers: { "x-demo-token": DEMO_TOKEN } });
     const body = await r.json();
     const settled = r.headers.get("payment-response");
     res.status(r.status).json({ ...body, askerPayment: settled ? JSON.parse(Buffer.from(settled, "base64")) : null });
@@ -86,13 +118,13 @@ app.get("/api/cameras", async (req, res) => {
 app.get("/api/verticals", (req, res) => res.json(VERTICALS));
 // The verification code is secret: only the operator's display may read it.
 app.get("/api/board", (req, res) => {
-  if (process.env.OPERATOR_PASSCODE && req.get("x-operator") !== process.env.OPERATOR_PASSCODE) return res.status(401).json({ error: "operator only" });
+  if (!isOperator(req)) return res.status(401).json({ error: "operator only" });
   res.json({ code: boardCode().code });
 });
 app.get("/api/stats", async (req, res) => { try { res.json(await routerStats()); } catch (e) { fail(res, e); } });
 
 app.post("/api/spotcheck/:label", async (req, res) => {
-  if (process.env.OPERATOR_PASSCODE && req.get("x-operator") !== process.env.OPERATOR_PASSCODE) return res.status(401).json({ error: "operator only" });
+  if (!isOperator(req)) return res.status(401).json({ error: "operator only" });
   try { res.json(await spotCheck(req.params.label)); } catch (e) { fail(res, e); }
 });
 

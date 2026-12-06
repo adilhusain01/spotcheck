@@ -29,6 +29,9 @@ $("who").textContent = label ? `${label}.spotcheck.eth answers paid questions ab
 $("start").onclick = async () => {
   const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } }, audio: false });
   $("v").srcObject = stream; await $("v").play();
+  // Keep the screen awake: Android stops the camera when it sleeps.
+  const lock = async () => { try { await navigator.wakeLock?.request("screen"); } catch {} };
+  lock(); document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && lock());
   $("start").remove();
   connect();
 };
