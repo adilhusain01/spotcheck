@@ -346,7 +346,7 @@ class MainActivity : ComponentActivity() {
         amountSlider = SeekBar(this@MainActivity).apply {
             max = 1000
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(bar: SeekBar, p: Int, fromUser: Boolean) { if (fromUser) pickShare(p) }
+                override fun onProgressChanged(bar: SeekBar, p: Int, fromUser: Boolean) { if (fromUser) { if (available() > 0) pickShare(p) else bar.progress = 0 } }
                 override fun onStartTrackingTouch(bar: SeekBar) {}
                 override fun onStopTrackingTouch(bar: SeekBar) {}
             })
@@ -436,6 +436,7 @@ class MainActivity : ComponentActivity() {
 
     private fun pickShare(share: Int) {
         val avail = available()
+        if (avail <= 0 || Hub.withdrawing) { amountSlider.progress = 0; return updateWithdraw() }
         // Round down to 0.0001 HBAR so the amount never creeps over what is there; Max sends exactly all of it.
         chosen = if (share >= 1000) avail else (avail * share / 1000) / 10_000 * 10_000
         amountSlider.progress = share
@@ -459,6 +460,7 @@ class MainActivity : ComponentActivity() {
         if (chosen > avail) chosen = avail
         amountText.text = "${hb(chosen)} HBAR  ·  ${dollars(chosen)}"
         amountSlider.isEnabled = avail > 0 && !Hub.withdrawing
+        if (avail <= 0 && amountSlider.progress != 0) amountSlider.progress = 0
         calc.removeAllViews()
         if (camBalance >= 0) {
             calc.addView(calcRow("Camera balance", "${hb(camBalance)} HBAR"))
