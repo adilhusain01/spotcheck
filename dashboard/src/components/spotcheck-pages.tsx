@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode 
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useDashboard } from "@/components/analytics-dashboard/context";
-import { API, SITE, TOPIC, dollars, hbar, usd, type Camera } from "@/spotcheck-data";
+import { API, SITE, dollars, hbar, usd, type Camera } from "@/spotcheck-data";
 import { useSpotcheck } from "@/spotcheck-store";
 import { avatarUrl, KIND_WORDS, spread } from "@/kinds";
 
@@ -134,31 +134,89 @@ export function GlobePage() {
 
 /* ───────────── Ask a camera ───────────── */
 
-type Result = { answer?: any; error?: string; thumbnail?: string; frameHash?: string; proof?: Record<string, string>; camera?: string; place?: string; findings?: any[]; plan?: any; question?: string };
+type Result = { answer?: any; error?: string; thumbnail?: string; frameHash?: string; frameAt?: string; at?: string; label?: string; proof?: Record<string, string>; camera?: string; place?: string; findings?: any[]; plan?: any; question?: string };
 
-function AnswerView({ r }: { r: Result }) {
-  if (r.error) return <p className="field-hint" data-error="true">{r.error}</p>;
+const HEADLINE = ["summary", "description", "scene", "answer"];
+const nice = (k: string) => k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+const show = (v: unknown) => (Array.isArray(v) ? v.join(", ") || "None" : v === null || v === undefined || v === "" ? "None" : v === true ? "Yes" : v === false ? "No" : String(v));
+const clock = (t?: string) => (t ? new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : null);
+
+function AnswerCard({ r, busy, cam, price, any }: { r: Result | null; busy: boolean; cam?: Camera; price: number; any: boolean }) {
+  if (busy) {
+    return (
+      <section className="card sc-result enter" aria-live="polite" aria-busy="true">
+        <div className="sc-result-photo sc-skel" />
+        <div className="sc-result-body">
+          <p className="sc-result-kicker">{any ? "Asking the cameras worth paying…" : `${cam?.place ?? "The camera"} is taking a photo…`}</p>
+          <div className="sc-skel sc-skel-line" style={{ width: "70%" }} />
+          <div className="sc-tiles">{[0, 1, 2].map((i) => <div key={i} className="sc-tile sc-skel" style={{ height: 64 }} />)}</div>
+        </div>
+      </section>
+    );
+  }
+  if (!r) return null;
+  if (r.error) {
+    return (
+      <section className="card sc-result sc-result-error enter" aria-live="polite">
+        <div className="sc-result-body">
+          <p className="sc-result-kicker">No answer</p>
+          <p className="sc-result-head">{r.error}</p>
+        </div>
+      </section>
+    );
+  }
   const a = r.answer;
-  const rows = a && typeof a === "object" ? Object.entries(a).filter(([k]) => k !== "confidence") : [];
+  const obj = a && typeof a === "object" ? (a as Record<string, unknown>) : null;
+  const headKey = obj ? HEADLINE.find((k) => typeof obj[k] === "string") : undefined;
+  const head = typeof a === "string" ? a : headKey ? String(obj![headKey]) : r.label ?? "Answer";
+  const rows = obj ? Object.entries(obj).filter(([k]) => k !== "confidence" && k !== headKey) : [];
+  const short = rows.filter(([, v]) => show(v).length <= 28);
+  const long = rows.filter(([, v]) => show(v).length > 28);
+  const conf = typeof obj?.confidence === "number" ? Math.round((obj.confidence as number) * 100) : null;
+  const taken = clock(r.frameAt) ?? clock(r.at);
   return (
-    <div className="sc-answer">
-      {r.thumbnail && <img src={r.thumbnail} alt="The photo the camera answered from" />}
-      <div>
-        {typeof a === "string" ? <p className="sc-big">{a}</p> : (
-          <dl className="sc-dl">
-            {rows.map(([k, v]) => (<div key={k}><dt>{k.replace(/_/g, " ")}</dt><dd>{Array.isArray(v) ? v.join(", ") : v === null ? "nothing" : String(v)}</dd></div>))}
-            {a?.confidence !== undefined && <div><dt>confidence</dt><dd>{Math.round(a.confidence * 100)}%</dd></div>}
+    <section className="card sc-result enter" aria-live="polite">
+      {r.thumbnail ? (
+        <figure className="sc-result-photo">
+          <img src={r.thumbnail} alt={`The photo ${r.place ?? "the camera"} answered from`} />
+          {taken && <figcaption className="sc-still-tag">Photo taken {taken}</figcaption>}
+        </figure>
+      ) : null}
+      <div className="sc-result-body">
+        <p className="sc-result-kicker"><span className="sc-dot" aria-hidden="true" /> {any ? "Answer from the fleet" : r.place ?? cam?.place}</p>
+        <p className="sc-result-head">{head}</p>
+        {short.length > 0 && (
+          <dl className="sc-tiles">
+            {short.map(([k, v]) => <div key={k} className="sc-tile"><dt>{nice(k)}</dt><dd>{show(v)}</dd></div>)}
           </dl>
         )}
-        {r.proof && (
-          <p className="sc-links">
-            {r.proof.cameraAnswerHcs && <a href={r.proof.cameraAnswerHcs} target="_blank" rel="noreferrer">Camera's signed answer on Hedera</a>}
-            {r.proof.routerPaidCamera && <a href={r.proof.routerPaidCamera} target="_blank" rel="noreferrer">Router paid the camera</a>}
-            {r.proof.topic && <a href={r.proof.topic} target="_blank" rel="noreferrer">Topic {TOPIC}</a>}
-          </p>
+        {long.length > 0 && (
+          <dl className="sc-rows">
+            {long.map(([k, v]) => <div key={k}><dt>{nice(k)}</dt><dd>{show(v)}</dd></div>)}
+          </dl>
         )}
+        {any && r.findings?.length ? (
+          <ul className="sc-rows sc-findings">
+            {r.findings.map((f, i) => <li key={i}><b>{f.place ?? f.camera}</b><span>{typeof f.answer === "string" ? f.answer : f.answer?.summary ?? f.error ?? ""}</span></li>)}
+          </ul>
+        ) : null}
+        {conf !== null && (
+          <div className="sc-conf" aria-label={`Confidence ${conf}%`}>
+            <span>Confidence</span><div className="sc-conf-bar"><i style={{ width: `${conf}%` }} /></div><b>{conf}%</b>
+          </div>
+        )}
+        <footer className="sc-result-foot">
+          <span>Paid {usd(price)} from the demo wallet{!any ? <> · the camera earned {usd(2_000_000)}</> : null}</span>
+          {r.proof && (
+            <span className="sc-result-links">
+              {r.proof.cameraAnswerHcs && <a href={r.proof.cameraAnswerHcs} target="_blank" rel="noreferrer">Signed answer</a>}
+              {r.proof.routerPaidCamera && <a href={r.proof.routerPaidCamera} target="_blank" rel="noreferrer">Camera payment</a>}
+              {r.proof.routerSaleHcs && <a href={r.proof.routerSaleHcs} target="_blank" rel="noreferrer">Sale record</a>}
+            </span>
+          )}
+        </footer>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -250,9 +308,9 @@ export function AskPage() {
             <button type="button" className="btn btn-primary press" disabled={busy || (any ? !plain.trim() : !cam)} onClick={ask}>{busy ? (any ? "Asking cameras…" : "The camera is looking…") : "Ask"}</button>
             {cam && !cam.online && <span className="field-hint">This camera is offline. You won't be charged if it can't answer.</span>}
           </div>
-          {result && <AnswerView r={result} />}
         </div>
       </section>
+      <AnswerCard r={result} busy={busy} cam={cam} price={price} any={any} />
     </div>
   );
 }
