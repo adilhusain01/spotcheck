@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spotcheck camera</title>
 <link rel="stylesheet" href="/style.css">
+<script src="/config.js"></script>
 <style>
   video { width: 100%; border-radius: var(--r-inner); background: #000; aspect-ratio: 4/3; object-fit: cover; }
   .big { font-size: 18px; font-weight: 600; }
@@ -42,7 +43,7 @@ function frame() {
   return c.toDataURL("image/jpeg", 0.7).split(",")[1];
 }
 function connect() {
-  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/camera`);
+  const ws = new WebSocket(window.SPOTCHECK_API.replace(/^http/, "ws") + "/ws/camera");
   ws.onopen = () => ws.send(JSON.stringify({ type: "hello", label, pair }));
   ws.onmessage = (m) => {
     const msg = JSON.parse(m.data);

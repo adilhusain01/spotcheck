@@ -58,6 +58,6 @@ const tx = await writeRecords(PARENT, {
   "spotcheck.cameras": DEMO.map((c) => c.label).join(","),
   "spotcheck.pruned": "",
   description: "Pay-per-question live views of real places, for AI agents.",
-  url: config.publicUrl,
+  url: process.env.SITE_URL ?? "https://spotcheck.adilhusain.dev",
 }, config.router.evm.startsWith("0x") ? config.router.evm : `0x${config.router.evm}`);
 console.log(PARENT, tx);

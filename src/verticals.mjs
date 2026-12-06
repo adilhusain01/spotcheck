@@ -50,6 +50,21 @@ export const VERTICALS = {
       },
     },
   },
+  "construction-site": {
+    title: "Construction site",
+    questions: {
+      activity: {
+        label: "Is work happening on site right now?",
+        prompt: "This frame is from a CCTV camera on a building construction site.",
+        fields: {
+          workers_visible: "integer, people working who are visible (count only, never describe anyone)",
+          work_active: "boolean or null, does work appear to be in progress",
+          machinery_running: "boolean or null, is any machine or vehicle visibly operating",
+          hazard_visible: "string or null, a short note on any visible safety hazard such as an open edge or fire",
+        },
+      },
+    },
+  },
   "loading-dock": {
     title: "Warehouse dock",
     questions: {

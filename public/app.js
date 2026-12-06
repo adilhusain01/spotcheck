@@ -1,3 +1,4 @@
+const API = window.SPOTCHECK_API;
 const $ = (id) => document.getElementById(id);
 const hbar = (tinybars) => (Number(tinybars) / 1e8).toFixed(2);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -5,7 +6,7 @@ const ensLink = (name) => `https://sepolia.app.ens.domains/${name}`;
 let catalogue = { cameras: [] };
 
 async function loadCameras(fresh = false) {
-  catalogue = await fetch(`/api/cameras${fresh ? "?fresh=1" : ""}`).then((r) => r.json());
+  catalogue = await fetch(`${API}/api/cameras${fresh ? "?fresh=1" : ""}`).then((r) => r.json());
   $("parent").innerHTML = `<a href="${ensLink(catalogue.parent)}" target="_blank" rel="noopener">${esc(catalogue.parent)}</a>`;
   $("price").textContent = hbar(catalogue.askPrice);
   $("ids").innerHTML = `Router <a href="https://hashscan.io/testnet/account/${catalogue.router}" target="_blank" rel="noopener">${catalogue.router}</a>
@@ -54,7 +55,7 @@ $("ask").addEventListener("click", async () => {
   $("ask").disabled = true;
   $("result").innerHTML = `<div class="result muted">Paying the router, which pays the camera for a fresh frame...</div>`;
   try {
-    const r = await fetch("/api/demo-ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ camera: $("camera").value, q: $("question").value }) }).then((x) => x.json());
+    const r = await fetch(`${API}/api/demo-ask`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ camera: $("camera").value, q: $("question").value }) }).then((x) => x.json());
     $("result").innerHTML = renderAnswer(r);
   } catch (e) { $("result").innerHTML = renderAnswer({ error: e.message }); }
   $("ask").disabled = false;
@@ -65,7 +66,7 @@ $("asknl").addEventListener("click", async () => {
   $("asknl").disabled = true;
   $("nlresult").innerHTML = `<div class="result muted">The router is choosing cameras and paying them...</div>`;
   try {
-    const r = await fetch("/api/demo-ask-anything", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: $("nl").value }) }).then((x) => x.json());
+    const r = await fetch(`${API}/api/demo-ask-anything`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: $("nl").value }) }).then((x) => x.json());
     if (r.error) throw new Error(r.error);
     const paid = r.askerPayment?.transaction;
     $("nlresult").innerHTML = `<div class="result"><div style="font-size:17px">${esc(r.answer)}</div>
@@ -83,13 +84,13 @@ $("cams").addEventListener("click", async (e) => {
   const label = e.target.dataset?.check;
   if (!label) return;
   e.target.disabled = true; e.target.textContent = "Checking...";
-  const r = await fetch(`/api/spotcheck/${label}`, { method: "POST", headers: { "x-operator": $("passcode").value } }).then((x) => x.json());
+  const r = await fetch(`${API}/api/spotcheck/${label}`, { method: "POST", headers: { "x-operator": $("passcode").value } }).then((x) => x.json());
   if (r.error) { e.target.textContent = r.error; return; }
   await loadCameras(true);
 });
 
 async function loadStats() {
-  const s = await fetch("/api/stats").then((r) => r.json()).catch(() => null);
+  const s = await fetch(`${API}/api/stats`).then((r) => r.json()).catch(() => null);
   if (!s) return;
   $("stats").innerHTML = [
     ["Router earned", `${hbar(s.earnedTinybars)} HBAR`], ["Paid to cameras", `${hbar(s.spentTinybars)} HBAR`],
@@ -110,7 +111,7 @@ const describe = (e) => ({
   "camera-offline": () => `${e.camera} went offline`,
 }[e.type]?.() ?? e.type);
 
-const es = new EventSource("/api/events");
+const es = new EventSource(`${API}/api/events`);
 es.onmessage = (m) => {
   const e = JSON.parse(m.data);
   const li = document.createElement("li");

@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spotcheck verification card</title>
 <link rel="stylesheet" href="/style.css">
+<script src="/config.js"></script>
 <style>
   body { display: grid; place-items: center; min-height: 100vh; }
   .card { text-align: center; background: #fff; border: 2px solid var(--ink); border-radius: var(--r-outer); padding: 32px 48px; }
@@ -22,7 +23,7 @@ const pass = document.getElementById("pass");
 pass.value = sessionStorage.getItem("op") ?? "";
 pass.onchange = () => sessionStorage.setItem("op", pass.value);
 const tick = async () => {
-  const r = await fetch("/api/board", { headers: { "x-operator": pass.value } }).then((x) => x.json());
+  const r = await fetch(window.SPOTCHECK_API + "/api/board", { headers: { "x-operator": pass.value } }).then((x) => x.json());
   document.getElementById("code").textContent = r.code ?? "----";
   pass.style.display = r.code ? "none" : "block";
 };

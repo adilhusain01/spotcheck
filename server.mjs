@@ -3,7 +3,7 @@ import express from "express";
 import http from "node:http";
 import { paymentMiddleware } from "@x402/express";
 import { config } from "./src/config.mjs";
-import { answer, attachPhoneHub, cameraAccount, isOnline, localCameras } from "./src/cameras.mjs";
+import { answer, attachPhoneHub, cameraAccount, isCctv, isOnline, localCameras } from "./src/cameras.mjs";
 import { PARENT } from "./src/ens.mjs";
 import { bus, recentEvents } from "./src/events.mjs";
 import { ask, askAnything, boardCode, cameras, payerOf, spotCheck } from "./src/router.mjs";
@@ -14,6 +14,21 @@ import { createResourceServer, hbar, payingFetch } from "./src/x402.mjs";
 const app = express();
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "2mb" }));
+// The website is hosted separately and calls this server across origins.
+const ORIGINS = (process.env.ALLOWED_ORIGINS ?? "https://spotcheck.adilhusain.dev,http://localhost:8787").split(",");
+app.use((req, res, next) => {
+  const origin = req.get("origin");
+  if (origin && ORIGINS.includes(origin)) {
+    res.set({
+      "access-control-allow-origin": origin, vary: "Origin",
+      "access-control-allow-headers": "content-type, x-operator, payment-signature, x-payment",
+      "access-control-expose-headers": "payment-response, payment-required",
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+    });
+  }
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
 
 const labelOf = (ctx) => ctx.path.split("/")[2];
 app.use(paymentMiddleware({
@@ -109,7 +124,7 @@ app.get("/api/cameras", async (req, res) => {
     const list = await cameras(req.query.fresh === "1");
     res.json({
       parent: PARENT, router: config.router.accountId, topic: config.topicId, askPrice: config.askPrice.toString(),
-      cameras: list.map((c) => ({ ...c, price: c.price.toString(), online: isOnline(c.label) || !!localCameras()[c.label]?.liar,
+      cameras: list.map((c) => ({ ...c, price: c.price.toString(), online: isOnline(c.label) || isCctv(c.label) || !!localCameras()[c.label]?.liar,
         questions: Object.entries(VERTICALS[c.vertical]?.questions ?? {}).map(([id, q]) => ({ id, label: q.label })) })),
     });
   } catch (e) { fail(res, e); }

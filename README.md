@@ -49,7 +49,17 @@ Nothing is hard-coded except the parent name: the router and `public/ask.mjs` re
 
 ## Kinds of place
 
-The router is general: a kind of place is data in `src/verticals.mjs` (questions and the fields the vision model must fill). It ships with EV chargers, fuel and CNG queues, parking, shop counters and warehouse docks.
+The router is general: a kind of place is data in `src/verticals.mjs` (questions and the fields the vision model must fill). It ships with EV chargers, fuel and CNG queues, parking, shop counters, construction sites and warehouse docks.
+
+## Existing CCTV cameras
+
+A camera does not have to be a phone. Most sites already have a recorder that speaks RTSP on the local network. `scripts/cctv-bridge.mjs` runs on any computer on that network, reads one frame from the recorder only when a paid question arrives, and connects out to the Spotcheck server, so the site router needs no open ports. The stream address and its password stay on that computer.
+
+```sh
+node scripts/cctv-bridge.mjs <label> <pairing code> "rtsp://user:pass@192.168.1.64:554/Streaming/Channels/102"
+```
+
+A recorder that is reachable from the server can be added directly instead, with a `source` field (RTSP or snapshot URL) on its entry in `data/cameras.json`.
 
 ## Getting started
 
@@ -75,6 +85,8 @@ HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=<testnet ECDSA key> node ask.mjs "Is the EV c
 ```
 
 `data/` holds keys and is never committed.
+
+The website is the static `public/` folder and can be hosted anywhere; `public/config.js` says where the server is. The server needs HTTPS and websocket upgrades in front of it, and `ALLOWED_ORIGINS` lists the website origins allowed to call it.
 
 ## Layout
 

@@ -15,9 +15,8 @@ export const config = {
   askPrice: 5_000_000n, // 0.05 HBAR paid by the asker to the router for one named camera
   askAnythingPrice: 8_000_000n, // 0.08 HBAR for a plain question; the router may buy from two cameras
   vision: {
-    accountId: process.env.VISION_ACCOUNT_ID,
+    url: process.env.VISION_URL, // chat endpoint of a vision model that accepts image_url content
     token: process.env.VISION_TOKEN,
-    model: process.env.VISION_MODEL ?? "@cf/mistralai/mistral-small-3.1-24b-instruct",
   },
   ens: {
     rpcUrl: process.env.SEPOLIA_RPC_URL,

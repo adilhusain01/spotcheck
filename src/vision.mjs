@@ -11,7 +11,7 @@ ${schema},
 "confidence": number from 0 to 1
 }`;
   const res = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${config.vision.accountId}/ai/run/${config.vision.model}`,
+    config.vision.url,
     {
       method: "POST",
       headers: { Authorization: `Bearer ${config.vision.token}`, "content-type": "application/json" },

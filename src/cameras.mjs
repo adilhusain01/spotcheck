@@ -1,5 +1,6 @@
 // Camera agents. Each camera has its own Hedera account, sells answers over x402 and signs them.
 // A phone page holds the live camera and sends one fresh frame per paid question.
+import { execFile } from "node:child_process";
 import fs from "node:fs";
 import { WebSocketServer } from "ws";
 import { config } from "./config.mjs";
@@ -45,7 +46,27 @@ export function attachPhoneHub(server) {
 
 export const isOnline = (label) => phones.has(label);
 
+// Existing CCTV: pull one frame from the recorder's RTSP stream or an HTTP snapshot URL.
+// The stream address stays in data/cameras.json on the server and is never published.
+function grabCctvFrame(source) {
+  if (/^https?:/.test(source)) {
+    return fetch(source, { signal: AbortSignal.timeout(10_000) }).then(async (r) => {
+      if (!r.ok) throw new Error(`snapshot answered ${r.status}`);
+      return Buffer.from(await r.arrayBuffer()).toString("base64");
+    });
+  }
+  return new Promise((resolve, reject) => {
+    execFile("ffmpeg", ["-loglevel", "error", "-rtsp_transport", "tcp", "-i", source, "-frames:v", "1", "-vf", "scale=768:-2", "-q:v", "5", "-f", "image2", "pipe:1"],
+      { encoding: "buffer", timeout: 15_000, maxBuffer: 8 * 1024 * 1024 },
+      (err, stdout) => (err || !stdout.length ? reject(new Error("could not read a frame from the CCTV stream")) : resolve(stdout.toString("base64"))));
+  });
+}
+
+export const isCctv = (label) => !!localCameras()[label]?.source;
+
 function grabFrame(label) {
+  const source = localCameras()[label]?.source;
+  if (source) return grabCctvFrame(source);
   const ws = phones.get(label);
   if (!ws) throw new Error(`camera ${label} is offline`);
   const id = Math.random().toString(36).slice(2);
