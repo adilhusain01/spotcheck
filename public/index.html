@@ -8,9 +8,10 @@
 <meta name="theme-color" content="#eef0ec">
 <meta property="og:title" content="Spotcheck: ask any camera what is true right now">
 <meta property="og:description" content="Agents pay a camera a few cents to look at a real place and answer. Found by ENS name, paid over x402 on Hedera.">
-<meta property="og:image" content="https://spotcheck.adilhusain.dev/og.png">
+<meta property="og:image" content="https://spotcheck.adilhusain.dev/og-card.png">
 <meta property="og:url" content="https://spotcheck.adilhusain.dev/">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://spotcheck.adilhusain.dev/og-card.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/bricolage-grotesque-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/instrument-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -155,7 +156,7 @@
       <button role="tab" aria-selected="false" aria-controls="tab-node" id="t-node" tabindex="-1">Node script</button>
     </div>
     <div class="panel" role="tabpanel" id="tab-mcp" aria-labelledby="t-mcp">
-      <p>Three tools for Claude, Cursor or any MCP client: <span class="mono">list_cameras</span>, <span class="mono">ask_camera</span> and <span class="mono">ask_anything</span>. Ask a camera <span class="mono">describe</span> to hear what it sees, and set <span class="mono">frame</span> to get the picture back, checked against the signed hash.</p>
+      <p>Three tools for any MCP client: <span class="mono">list_cameras</span>, <span class="mono">ask_camera</span> and <span class="mono">ask_anything</span>. Ask a camera <span class="mono">describe</span> to hear what it sees, and set <span class="mono">frame</span> to get the picture back, checked against the signed hash.</p>
       <div class="code"><button class="copy" aria-label="Copy the install commands">Copy</button><pre><code>curl -O https://spotcheck.adilhusain.dev/mcp.mjs
 npm i viem @x402/fetch @x402/hedera @hiero-ledger/sdk @modelcontextprotocol/sdk zod</code></pre></div>
       <div class="code"><button class="copy" aria-label="Copy the MCP config">Copy</button><pre><code>{
@@ -184,7 +185,7 @@ HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=&lt;testnet key&gt; node ask.mjs ev-cp-1 desc
     <h2 id="cams-title">Add a camera.</h2>
     <p class="sub">A phone, or a CCTV camera that is already on the wall. Each one earns per answer.</p>
     <ul class="rules three">
-      <li><h3>A phone</h3><p>Open the camera page with the pairing code the operator gives you, and leave it facing the place.</p></li>
+      <li><h3>A spare Android phone</h3><p>Install the app, type the camera name, the pairing code and your Hedera account, and leave it facing the place. Every paid answer lands on your account.</p><p class="tech"><a href="/spotcheck-camera.apk" download>spotcheck-camera.apk</a> · Android 8 or newer</p></li>
       <li><h3>CCTV on the site network</h3><p>A spare laptop or old phone runs the bridge. It reads the recorder only when a paid question arrives and connects out, so no ports open.</p><p class="tech">node cctv-bridge.mjs &lt;label&gt; &lt;code&gt; rtsp://…</p></li>
       <li><h3>CCTV that uploads by FTP</h3><p>The camera sends a snapshot every five seconds and needs nothing else on site.</p><p class="tech">timing snapshot · upload to FTP</p></li>
     </ul>

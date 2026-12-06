@@ -1,6 +1,7 @@
 // x402 on Hedera: a resource server for the paid routes and a paying fetch for agents.
 import { HTTPFacilitatorClient } from "@x402/core/server";
 import { x402ResourceServer } from "@x402/express";
+import { bazaarResourceServerExtension } from "@x402/extensions/bazaar";
 import { wrapFetchWithPaymentFromConfig } from "@x402/fetch";
 import { createClientHederaSigner } from "@x402/hedera";
 import { ExactHederaScheme as ClientScheme } from "@x402/hedera/exact/client";
@@ -11,6 +12,13 @@ import { config } from "./config.mjs";
 export function createResourceServer() {
   const facilitator = new HTTPFacilitatorClient({ url: config.facilitatorUrl });
   return new x402ResourceServer(facilitator).register(config.network, new ServerScheme());
+}
+
+// For the USDC route listed on h402: its facilitator settles testnet USDC and the Bazaar extension
+// publishes the route's example input and schema in the 402 quote.
+export function createMarketServer() {
+  const facilitator = new HTTPFacilitatorClient({ url: process.env.MARKET_FACILITATOR_URL ?? "https://hedera.007575.xyz" });
+  return new x402ResourceServer(facilitator).register(config.network, new ServerScheme()).registerExtension(bazaarResourceServerExtension);
 }
 
 // A price in tinybars of HBAR, the asset Hedera's x402 scheme calls 0.0.0.

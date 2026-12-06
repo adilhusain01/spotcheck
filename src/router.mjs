@@ -5,7 +5,7 @@ import { config } from "./config.mjs";
 import { discoverCameras, PARENT, writeMany, writeRecords } from "./ens.mjs";
 import { emit } from "./events.mjs";
 import { hashscanTx, logToHcs, sendHbar } from "./hedera.mjs";
-import { cameraAccount, localCameras, saveLocalCameras } from "./cameras.mjs";
+import { cameraAccount, canAnswer, localCameras, saveLocalCameras } from "./cameras.mjs";
 import { plan, summarise } from "./planner.mjs";
 import { questionsOf, VERTICALS } from "./verticals.mjs";
 import { payingFetch } from "./x402.mjs";
@@ -42,7 +42,10 @@ const recentAskers = new Map(); // camera label -> payer account ids
 async function buyAnswer(cam, qid, payer, extra = "") {
   const url = `${cam.endpoint}?vertical=${encodeURIComponent(cam.vertical)}&q=${qid}&payer=${payer ?? ""}${extra}`;
   const res = await routerFetch(url);
-  if (!res.ok) throw new Error(`camera ${cam.label} answered ${res.status}`);
+  if (!res.ok) {
+    const why = await res.json().then((b) => b.error).catch(() => null);
+    throw Object.assign(new Error(`${cam.label} could not answer${why ? `: ${why}` : ""}. You were not charged.`), { status: 503 });
+  }
   const body = await res.json();
   const paid = decodePaymentResponse(res.headers.get("payment-response"));
   return { body, cameraPaymentTx: paid?.transaction ?? null };
@@ -53,6 +56,7 @@ export async function ask(label, qid, payer, { frame = false } = {}) {
   if (!cam) throw Object.assign(new Error(`no camera named ${label}.${PARENT}`), { status: 404 });
   if (cam.status !== "active") throw Object.assign(new Error(`${cam.name} was pruned after failing a spot check`), { status: 410 });
   if (cam.price > config.askPrice) throw Object.assign(new Error("camera costs more than the ask price"), { status: 409 });
+  if (!canAnswer(label)) throw Object.assign(new Error(`${cam.name} is offline right now. You were not charged.`), { status: 503 });
   const questions = questionsOf(cam.vertical);
   if (!questions[qid]) qid = Object.keys(questions)[0]; // no or unknown question: the camera's first one
   const { body, cameraPaymentTx } = await buyAnswer(cam, qid, payer);
@@ -77,7 +81,7 @@ export async function ask(label, qid, payer, { frame = false } = {}) {
 
 // The agentic path: a plain question in, the router decides which cameras are worth paying for.
 export async function askAnything(question, payer) {
-  const active = (await cameras()).filter((c) => c.status === "active");
+  const active = (await cameras()).filter((c) => c.status === "active" && canAnswer(c.label)); // only cameras that can answer now
   const p = await plan(question, active);
   const chosen = (p.cameras ?? []).map((l) => active.find((c) => c.label === l)).filter(Boolean).slice(0, 2);
   emit("plan", { question, cameras: chosen.map((c) => c.label), why: p.why, payer });

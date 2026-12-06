@@ -14,6 +14,8 @@ const DEMO = [
   { label: "chai-janpath-1", role: "cam-ev-2", vertical: "shop-queue", place: "Tea stall counter, Janpath, New Delhi", geo: "28.6250,77.2186", price: 2_000_000 },
   { label: "ev-cyberhub-1", role: "cam-liar", vertical: "ev-charger", place: "EV charger, Cyber Hub, Gurugram", geo: "28.4950,77.0890", price: 2_000_000, liar: true },
   { label: "site-faridabad-1", role: "cam-site-1", vertical: "construction-site", place: "Construction site, Faridabad", geo: "28.41,77.31", price: 2_000_000 },
+  // A spare phone running the Android app; its earnings go to the account typed into the app.
+  { label: "phone-1", role: "cam-phone-1", vertical: "anywhere", place: "Phone camera, New Delhi", geo: "28.6139,77.2090", price: 2_000_000 },
 ];
 
 const local = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")) : {};

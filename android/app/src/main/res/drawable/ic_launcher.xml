@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The site's mark: four corner brackets round a lens, orange on ink. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#161B1E" android:pathData="M0,0h24v24h-24z" />
+    <path android:strokeColor="#F08A52" android:strokeWidth="1.6" android:strokeLineCap="round"
+        android:pathData="M6,9V6h3M15,6h3v3M18,15v3h-3M9,18H6v-3" />
+    <path android:strokeColor="#EEF0EC" android:strokeWidth="1.6"
+        android:pathData="M12,12m-2.2,0a2.2,2.2 0,1 1,4.4 0a2.2,2.2 0,1 1,-4.4 0" />
+</vector>

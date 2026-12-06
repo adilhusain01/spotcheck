@@ -1,4 +1,4 @@
-// Spotcheck as MCP tools, for Claude, Cursor or any MCP client. Runs on your machine over stdio,
+// Spotcheck as MCP tools, for any MCP client. Runs on your machine over stdio,
 // so your Hedera key never leaves it. Cameras are found through ENS (spotcheck.eth on Sepolia) and
 // answers are paid over x402 on Hedera testnet, at most 0.1 HBAR per answer.
 //
