@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spotcheck: ask any camera what is true right now</title>
 <meta name="description" content="Agents pay a camera a few cents to look at a real place and answer. Cameras are found by ENS name, paid over x402 on Hedera, and dropped when they lie.">
-<meta name="theme-color" content="#1c1a14">
+<meta name="theme-color" content="#eef0ec">
 <meta property="og:title" content="Spotcheck: ask any camera what is true right now">
 <meta property="og:description" content="Agents pay a camera a few cents to look at a real place and answer. Found by ENS name, paid over x402 on Hedera.">
 <meta property="og:image" content="https://spotcheck.adilhusain.dev/og.png">
 <meta property="og:url" content="https://spotcheck.adilhusain.dev/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/bodoni-moda-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/mulish-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bricolage-grotesque-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/landing.css">
 <script src="/config.js"></script>
@@ -36,7 +36,7 @@
 <section class="hero" aria-labelledby="hero-title">
   <div class="frame hero-grid">
     <div class="hero-words">
-      <h1 id="hero-title">Ask any camera what is true right now.</h1>
+      <h1 id="hero-title">Ask any camera what is true <em>right now.</em></h1>
       <p class="lede">Agents pay a camera a few cents to look at a real place and answer. Cameras are found by ENS name, paid over x402 on Hedera, and dropped when they lie.</p>
       <div class="keys">
         <a class="key lamp" href="/app">Open the app</a>
@@ -47,31 +47,31 @@
     <figure class="scene" aria-label="A drawn example of one question being answered">
       <svg class="view" viewBox="0 0 640 400" role="img" aria-label="A camera view of an EV charging bay with one parked car">
         <defs>
-          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2820"/><stop offset="1" stop-color="#3a352a"/></linearGradient>
-          <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4537"/><stop offset="1" stop-color="#2a271f"/></linearGradient>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f282c"/><stop offset="1" stop-color="#2b363b"/></linearGradient>
+          <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a464c"/><stop offset="1" stop-color="#1c2427"/></linearGradient>
         </defs>
         <rect width="640" height="400" fill="url(#sky)"/>
-        <rect x="0" y="0" width="640" height="150" fill="#24211a"/>
-        <g fill="#2f2b22"><rect x="40" y="40" width="120" height="90"/><rect x="200" y="58" width="90" height="72"/><rect x="470" y="30" width="140" height="100"/></g>
+        <rect x="0" y="0" width="640" height="150" fill="#192024"/>
+        <g fill="#222c30"><rect x="40" y="40" width="120" height="90"/><rect x="200" y="58" width="90" height="72"/><rect x="470" y="30" width="140" height="100"/></g>
         <polygon points="0,170 640,170 640,400 0,400" fill="url(#floor)"/>
-        <g stroke="#b9b09a" stroke-opacity=".55" stroke-width="3" fill="none">
+        <g stroke="#a9b3b8" stroke-opacity=".55" stroke-width="3" fill="none">
           <path d="M150 400 L250 175"/><path d="M380 400 L360 175"/><path d="M610 400 L470 175"/>
           <path d="M250 175 L470 175" stroke-opacity=".3"/>
         </g>
-        <path d="M265 330 h80 l-8 18 h-64z" fill="#c9a15a" fill-opacity=".18"/>
+        <path d="M265 330 h80 l-8 18 h-64z" fill="#f08a52" fill-opacity=".18"/>
         <g class="charger">
-          <rect x="300" y="96" width="44" height="104" rx="4" fill="#1c1a14" stroke="#6b6551"/>
-          <rect class="screen" x="308" y="106" width="28" height="20" rx="2" fill="#36603f"/>
-          <rect x="310" y="138" width="24" height="6" rx="1" fill="#4a4537"/>
-          <path d="M344 150 C 372 160, 380 190, 402 206" stroke="#6b6551" stroke-width="4" fill="none"/>
+          <rect x="300" y="96" width="44" height="104" rx="4" fill="#121719" stroke="#56636a"/>
+          <rect class="screen" x="308" y="106" width="28" height="20" rx="2" fill="#3f8a5c"/>
+          <rect x="310" y="138" width="24" height="6" rx="1" fill="#3a464c"/>
+          <path d="M344 150 C 372 160, 380 190, 402 206" stroke="#56636a" stroke-width="4" fill="none"/>
         </g>
         <g class="car">
-          <path d="M408 236 q10 -36 44 -40 h86 q34 4 50 40 v38 h-180z" fill="#4a4537"/>
-          <path d="M432 232 q8 -24 28 -26 h70 q22 2 34 26z" fill="#2a271f"/>
-          <circle cx="452" cy="276" r="18" fill="#1c1a14"/><circle cx="560" cy="276" r="18" fill="#1c1a14"/>
-          <rect x="590" y="244" width="10" height="8" fill="#c9a15a" fill-opacity=".6"/>
+          <path d="M408 236 q10 -36 44 -40 h86 q34 4 50 40 v38 h-180z" fill="#3a464c"/>
+          <path d="M432 232 q8 -24 28 -26 h70 q22 2 34 26z" fill="#1c2427"/>
+          <circle cx="452" cy="276" r="18" fill="#121719"/><circle cx="560" cy="276" r="18" fill="#121719"/>
+          <rect x="590" y="244" width="10" height="8" fill="#f08a52" fill-opacity=".6"/>
         </g>
-        <g class="brackets" stroke="#ece5d3" stroke-opacity=".7" stroke-width="3" fill="none">
+        <g class="brackets" stroke="#eef0ec" stroke-opacity=".7" stroke-width="3" fill="none">
           <path d="M20 52 V20 H52"/><path d="M588 20 H620 V52"/><path d="M620 348 V380 H588"/><path d="M52 380 H20 V348"/>
         </g>
         <text x="40" y="44" class="osd">ev-cp-1 · Connaught Place</text>

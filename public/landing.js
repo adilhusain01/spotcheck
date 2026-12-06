@@ -21,7 +21,7 @@ function show(n) {
   scene.dataset.beat = n;
   chips.forEach((c) => c.classList.toggle("on", Number(c.dataset.beat) <= n));
   $("#caption").textContent = CAPTIONS[n];
-  $(".screen").setAttribute("fill", n >= 3 ? "#c9a15a" : "#36603f");
+  $(".screen").setAttribute("fill", n >= 3 ? "#f08a52" : "#3f8a5c");
 }
 function paint(now) {
   const t = paused ? 1 : Math.min((now - started) / BEAT_MS, 1);
