@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spotcheck verification card</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/style.css">
+<script src="/config.js"></script>
+<style>
+  body { display: grid; place-items: center; min-height: 100vh; }
+  .card { text-align: center; background: #fff; border: 2px solid var(--ink); border-radius: var(--r-outer); padding: 32px 48px; }
+  .code { font: 700 min(28vw, 220px)/1 var(--mono); letter-spacing: 0.04em; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div style="font:700 48px/1 var(--mono);letter-spacing:.12em">SPOTCHECK</div>
+  <div class="code" id="code">----</div>
+  <div class="muted">Only the router knows this code. A camera that can read it is live and looking.</div>
+</div>
+<input id="pass" type="password" placeholder="Operator passcode" autocomplete="off" style="position:fixed;top:12px;left:12px;width:200px">
+<script>
+const pass = document.getElementById("pass");
+pass.value = sessionStorage.getItem("op") ?? "";
+pass.onchange = () => sessionStorage.setItem("op", pass.value);
+const tick = async () => {
+  const r = await fetch(window.SPOTCHECK_API + "/api/board", { headers: { "x-operator": pass.value } }).then((x) => x.json());
+  document.getElementById("code").textContent = r.code ?? "----";
+  pass.style.display = r.code ? "none" : "block";
+};
+tick(); setInterval(tick, 2000);
+</script>
+</body>
+</html>

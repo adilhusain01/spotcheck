@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spotcheck camera</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/style.css">
+<script src="/config.js"></script>
+<style>
+  video { width: 100%; border-radius: var(--r-inner); background: #000; aspect-ratio: 4/3; object-fit: cover; }
+  .big { font-size: 18px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap stack" style="max-width:520px">
+  <h1>Spotcheck camera</h1>
+  <p class="sub" id="who">This phone answers paid questions about the place it points at. Each answer is one fresh frame, never stored here or on the server.</p>
+  <video id="v" playsinline muted></video>
+  <button id="start">Start camera</button>
+  <div class="panel stack">
+    <div class="big" id="status">Not started</div>
+    <div class="muted" id="last">No questions yet</div>
+  </div>
+</div>
+<script>
+const qs = new URLSearchParams(location.search);
+const label = qs.get("label"), pair = qs.get("pair");
+const $ = (id) => document.getElementById(id);
+let count = 0;
+$("who").textContent = label ? `${label}.spotcheck.eth answers paid questions about the place it points at. Each answer is one fresh frame, never stored here or on the server.` : "Open this page from your camera link.";
+$("start").onclick = async () => {
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } }, audio: false });
+  $("v").srcObject = stream; await $("v").play();
+  // Keep the screen awake: Android stops the camera when it sleeps.
+  const lock = async () => { try { await navigator.wakeLock?.request("screen"); } catch {} };
+  lock(); document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && lock());
+  $("start").remove();
+  connect();
+};
+function frame() {
+  const v = $("v"), w = 768, h = Math.round(w * v.videoHeight / v.videoWidth);
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  c.getContext("2d").drawImage(v, 0, 0, w, h);
+  return c.toDataURL("image/jpeg", 0.7).split(",")[1];
+}
+function connect() {
+  const ws = new WebSocket(window.SPOTCHECK_API.replace(/^http/, "ws") + "/ws/camera");
+  ws.onopen = () => ws.send(JSON.stringify({ type: "hello", label, pair }));
+  ws.onmessage = (m) => {
+    const msg = JSON.parse(m.data);
+    if (msg.type === "ready") $("status").textContent = `Online as ${label}.spotcheck.eth`;
+    if (msg.type === "frame") {
+      ws.send(JSON.stringify({ type: "frame", id: msg.id, jpeg: frame() }));
+      count++;
+      $("last").textContent = `${count} paid question${count === 1 ? "" : "s"} answered, last at ${new Date().toLocaleTimeString()}`;
+    }
+  };
+  ws.onclose = (e) => { $("status").textContent = e.reason || "Disconnected, retrying"; setTimeout(connect, 3000); };
+}
+</script>
+</body>
+</html>
