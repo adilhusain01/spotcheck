@@ -79,9 +79,23 @@ node scripts/register-cameras.mjs   # bonds on Hedera, records on ENS -> data/ca
 node server.mjs
 ```
 
-Open `/camera?label=<label>&pair=<code from data/cameras.json>` on a phone (HTTPS needed for the camera), `/board` on the operator's screen, and `/` for the dashboard.
+Open `/` for the landing page, `/app` for the app, `/camera?label=<label>&pair=<code from data/cameras.json>` on a phone (HTTPS needed for the camera), and `/board` on the operator's screen.
 
-Ask from your own agent:
+Ask from any MCP client (Claude, Cursor and others). The server runs on your machine over stdio, so your key stays there; it offers `list_cameras` (free), `ask_camera` and `ask_anything`:
+
+```sh
+curl -O https://<website>/mcp.mjs
+npm i viem @x402/fetch @x402/hedera @hiero-ledger/sdk @modelcontextprotocol/sdk zod
+```
+
+```json
+{ "mcpServers": { "spotcheck": { "command": "node", "args": ["/path/to/mcp.mjs"],
+    "env": { "HEDERA_ACCOUNT_ID": "0.0.x", "HEDERA_KEY": "<testnet ECDSA key>" } } } }
+```
+
+`node dev/mcp-test.mjs` starts it through the official MCP client and calls each tool.
+
+Or ask from a plain script:
 
 ```sh
 curl -O https://<host>/ask.mjs
@@ -100,7 +114,8 @@ The website is the static `public/` folder and can be hosted anywhere; `public/c
 - `src/planner.mjs`: turns a plain question into which cameras to buy from, and writes the answer
 - `src/cameras.mjs`: camera agents and the phone hub
 - `src/ens.mjs`, `src/hedera.mjs`, `src/x402.mjs`, `src/vision.mjs`, `src/stats.mjs`
-- `public/`: dashboard, phone camera page, verification code board, `ask.mjs` client
+- `public/`: landing page (`index.html`), app (`app.html`), phone camera page, verification code board, and the files agents download: `mcp.mjs`, `ask.mjs`, `cctv-bridge.mjs`. One set of design tokens in `tokens.css`; fonts bundled under `fonts/` (OFL)
+- `scripts/`: one-time setup (Hedera accounts, ENS name, camera listing) and the CCTV bridge
 - `dev/`: local probes and a stand-in phone for tests
 
 See `AI_USAGE.md` for how AI was used to build this.
