@@ -7,7 +7,7 @@ import { emit } from "./events.mjs";
 import { hashscanTx, logToHcs, sendHbar } from "./hedera.mjs";
 import { cameraAccount, localCameras, saveLocalCameras } from "./cameras.mjs";
 import { plan, summarise } from "./planner.mjs";
-import { VERTICALS } from "./verticals.mjs";
+import { questionsOf, VERTICALS } from "./verticals.mjs";
 import { payingFetch } from "./x402.mjs";
 
 const router = config.router;
@@ -48,23 +48,23 @@ async function buyAnswer(cam, qid, payer, extra = "") {
   return { body, cameraPaymentTx: paid?.transaction ?? null };
 }
 
-export async function ask(label, qid, payer) {
+export async function ask(label, qid, payer, { frame = false } = {}) {
   const cam = (await cameras()).find((c) => c.label === label);
   if (!cam) throw Object.assign(new Error(`no camera named ${label}.${PARENT}`), { status: 404 });
   if (cam.status !== "active") throw Object.assign(new Error(`${cam.name} was pruned after failing a spot check`), { status: 410 });
   if (cam.price > config.askPrice) throw Object.assign(new Error("camera costs more than the ask price"), { status: 409 });
-  const questions = VERTICALS[cam.vertical]?.questions ?? {};
+  const questions = questionsOf(cam.vertical);
   if (!questions[qid]) qid = Object.keys(questions)[0]; // no or unknown question: the camera's first one
   const { body, cameraPaymentTx } = await buyAnswer(cam, qid, payer);
   if (payer) recentAskers.set(label, [...(recentAskers.get(label) ?? []), payer].slice(-5));
   const hcs = await logToHcs(router, {
-    kind: "sale", camera: cam.name, question: qid, payer, earned: config.askPrice.toString(),
+    kind: "sale", camera: cam.name, question: qid, payer, frame, earned: (config.askPrice + (frame ? config.framePrice : 0n)).toString(),
     spent: cam.price.toString(), cameraPaymentTx,
   });
-  emit("sale", { camera: label, payer, earned: Number(config.askPrice), spent: Number(cam.price), cameraPaymentTx, hcs });
+  emit("sale", { camera: label, payer, earned: Number(config.askPrice + (frame ? config.framePrice : 0n)), spent: Number(cam.price), cameraPaymentTx, hcs });
   return {
     camera: cam.name, place: cam.place, question: qid,
-    label: VERTICALS[cam.vertical]?.questions[qid]?.label,
+    label: questions[qid]?.label,
     answer: body.answer, frameHash: body.frameHash, frameAt: body.frameAt, signature: body.signature, at: body.at,
     thumbnail: body.thumbnail,
     proof: {
@@ -84,7 +84,7 @@ export async function askAnything(question, payer) {
   if (!chosen.length) return { question, answer: `No Spotcheck camera can answer that yet. ${p.why ?? ""}`.trim(), plan: p, findings: [] };
   const findings = await Promise.all(chosen.map(async (cam) => {
     // Use the planned question if this camera's kind offers it, otherwise its first question.
-    const offered = Object.keys(VERTICALS[cam.vertical]?.questions ?? {});
+    const offered = Object.keys(questionsOf(cam.vertical));
     const qid = offered.includes(p.question_id) ? p.question_id : offered[0];
     try {
       const { body, cameraPaymentTx } = await buyAnswer(cam, qid, payer);

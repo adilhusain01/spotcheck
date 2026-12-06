@@ -102,10 +102,13 @@ function grabFrame(label) {
 // What a dishonest camera does: answers without looking, to collect fees.
 function madeUpAnswer(question) {
   const out = {};
-  for (const key of Object.keys(question.fields)) {
+  for (const [key, type] of Object.entries(question.fields)) {
     if (key === "code") out.code = String(1000 + Math.floor(Math.random() * 9000));
     else if (/blocked/.test(key)) out[key] = false;
     else if (/free|working|open|visible|_on|operating/.test(key)) out[key] = true;
+    else if (type.startsWith("array")) out[key] = ["charger", "empty bay"];
+    else if (type.startsWith("string or null")) out[key] = null;
+    else if (type.startsWith("string")) out[key] = "All clear, the place looks normal.";
     else out[key] = 0;
   }
   return { ...out, confidence: 0.95 };

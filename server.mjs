@@ -8,7 +8,7 @@ import { PARENT } from "./src/ens.mjs";
 import { bus, recentEvents } from "./src/events.mjs";
 import { ask, askAnything, boardCode, cameras, payerOf, spotCheck } from "./src/router.mjs";
 import { routerStats } from "./src/stats.mjs";
-import { VERTICALS } from "./src/verticals.mjs";
+import { questionsOf, VERTICALS } from "./src/verticals.mjs";
 import { createResourceServer, hbar, payingFetch } from "./src/x402.mjs";
 
 const app = express();
@@ -31,6 +31,9 @@ app.use((req, res, next) => {
 });
 
 const labelOf = (ctx) => ctx.path.split("/")[2];
+const queryOf = (ctx) => Object.fromEntries(new URL(ctx.adapter.getUrl(), "http://local").searchParams);
+// A frame is sold only when asked for and only from cameras whose owner allows it.
+const wantsFrame = (q) => q.frame === "1" && !!localCameras()[q.camera]?.frames;
 app.use(paymentMiddleware({
   // A camera agent's own paid endpoint: the router pays the camera's Hedera account.
   "GET /cam/:label/answer": {
@@ -43,7 +46,7 @@ app.use(paymentMiddleware({
   },
   // The router's paid endpoint, open to any agent with a Hedera testnet account.
   "GET /api/ask": {
-    accepts: { scheme: "exact", network: config.network, payTo: config.router.accountId, price: hbar(config.askPrice) },
+    accepts: { scheme: "exact", network: config.network, payTo: config.router.accountId, price: (ctx) => hbar(config.askPrice + (wantsFrame(queryOf(ctx)) ? config.framePrice : 0n)) },
     description: "Ask a Spotcheck camera a question about its place, answered from a live frame",
   },
   "GET /api/ask-anything": {
@@ -85,8 +88,14 @@ app.get("/cam/:label/answer", async (req, res) => {
 
 app.get("/api/ask", async (req, res) => {
   try {
-    const body = await ask(String(req.query.camera), req.query.q ? String(req.query.q) : undefined, payerOf(req));
-    res.json(withFrames(req) ? body : stripFrames(body));
+    const frame = wantsFrame(req.query);
+    const body = await ask(String(req.query.camera), req.query.q ? String(req.query.q) : undefined, payerOf(req), { frame });
+    if (withFrames(req)) return res.json(body);
+    if (frame && body.thumbnail) {
+      // The frame's SHA-256 is the frameHash the camera signed, so the asker can check it is the same picture.
+      body.frame = { mimeType: "image/jpeg", base64: body.thumbnail.split(",")[1], check: "sha256 of the decoded bytes equals frameHash" };
+    }
+    res.json(stripFrames(body));
   }
   catch (e) { fail(res, e); }
 });
@@ -103,7 +112,7 @@ app.get("/api/ask-anything", async (req, res) => {
 const demoFetch = payingFetch(config.accounts["test-asker"].accountId, config.accounts["test-asker"].key);
 app.post("/api/demo-ask", demoLimit, async (req, res) => {
   try {
-    const r = await demoFetch(`http://localhost:${config.port}/api/ask?camera=${encodeURIComponent(req.body.camera)}&q=${encodeURIComponent(req.body.q)}`, { headers: { "x-demo-token": DEMO_TOKEN } });
+    const r = await demoFetch(`http://localhost:${config.port}/api/ask?camera=${encodeURIComponent(req.body.camera)}&q=${encodeURIComponent(req.body.q)}${req.body.frame ? "&frame=1" : ""}`, { headers: { "x-demo-token": DEMO_TOKEN } });
     const body = await r.json();
     const settled = r.headers.get("payment-response");
     res.status(r.status).json({ ...body, askerPayment: settled ? JSON.parse(Buffer.from(settled, "base64")) : null });
@@ -125,12 +134,13 @@ app.get("/api/cameras", async (req, res) => {
     res.json({
       parent: PARENT, router: config.router.accountId, topic: config.topicId, askPrice: config.askPrice.toString(),
       cameras: list.map((c) => ({ ...c, price: c.price.toString(), online: isOnline(c.label) || isCctv(c.label) || !!localCameras()[c.label]?.liar,
-        questions: Object.entries(VERTICALS[c.vertical]?.questions ?? {}).map(([id, q]) => ({ id, label: q.label })) })),
+        frames: !!localCameras()[c.label]?.frames,
+        questions: Object.entries(questionsOf(c.vertical)).map(([id, q]) => ({ id, label: q.label })) })),
     });
   } catch (e) { fail(res, e); }
 });
 
-app.get("/api/verticals", (req, res) => res.json(VERTICALS));
+app.get("/api/verticals", (req, res) => res.json(Object.fromEntries(Object.entries(VERTICALS).map(([k, v]) => [k, { ...v, questions: questionsOf(k) }]))));
 // The verification code is secret: only the operator's display may read it.
 app.get("/api/board", (req, res) => {
   if (!isOperator(req)) return res.status(401).json({ error: "operator only" });

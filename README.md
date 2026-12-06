@@ -51,6 +51,12 @@ Nothing is hard-coded except the parent name: the router and `public/ask.mjs` re
 
 The router is general: a kind of place is data in `src/verticals.mjs` (questions and the fields the vision model must fill). It ships with EV chargers, fuel and CNG queues, parking, shop counters, construction sites and warehouse docks.
 
+## Open questions and frames
+
+Every camera answers `describe` ("What can you see right now?") as well as its kind of place's own questions, and the router uses it for plain questions no specific question fits. Answers count people and never describe them.
+
+A camera's owner can allow selling the frame itself (`spotcheck.frames` = `yes` on ENS). Add `frame=1` to `/api/ask` and the price rises by 0.01 HBAR before payment; the response then carries the JPEG, and its SHA-256 equals the `frameHash` the camera signed and logged, so the asker can check it is the picture the answer came from. `mcp.mjs` and `ask.mjs` run that check for you. A camera that does not sell frames is charged at the normal price and returns no picture.
+
 ## Existing CCTV cameras
 
 A camera does not have to be a phone. Most sites already have a recorder that speaks RTSP on the local network. `scripts/cctv-bridge.mjs` runs on any computer on that network, reads one frame from the recorder only when a paid question arrives, and connects out to the Spotcheck server, so the site router needs no open ports. The stream address and its password stay on that computer.

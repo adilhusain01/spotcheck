@@ -15,6 +15,7 @@ import { z } from "zod";
 import { createPublicClient, http } from "viem";
 import { sepolia } from "viem/chains";
 import { normalize } from "viem/ens";
+import { createHash } from "node:crypto";
 
 const NAME = process.env.SPOTCHECK_ENS ?? "spotcheck.eth";
 const ens = createPublicClient({ chain: sepolia, transport: http(process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com") });
@@ -59,21 +60,30 @@ server.registerTool("list_cameras", {
   const labels = (await text(NAME, "spotcheck.cameras")).split(",").filter(Boolean);
   const cameras = await Promise.all(labels.map(async (label) => {
     const name = `${label}.${NAME}`;
-    const [place, kind, geo, status, context] = await Promise.all(
-      ["spotcheck.place", "spotcheck.vertical", "spotcheck.geo", "spotcheck.status", "agent-context"].map((k) => text(name, k)));
-    return { camera: label, name, place, kind, geo, status, about: context };
+    const [place, kind, geo, status, frames, context] = await Promise.all(
+      ["spotcheck.place", "spotcheck.vertical", "spotcheck.geo", "spotcheck.status", "spotcheck.frames", "agent-context"].map((k) => text(name, k)));
+    return { camera: label, name, place, kind, geo, status, sellsFrames: frames === "yes", about: context };
   }));
   return reply({ router: await router(), cameras });
 });
 
 server.registerTool("ask_camera", {
   title: "Ask one camera",
-  description: "Pays one Spotcheck camera (0.05 testnet HBAR) to answer a question about its place from a fresh frame. The answer is signed and logged on Hedera.",
+  description: "Pays one Spotcheck camera (0.05 testnet HBAR) to answer a question about its place from a fresh frame. The answer is signed and logged on Hedera. Every camera answers \"describe\" (what can you see right now). Set frame to also buy the picture (0.01 HBAR more, only from cameras with sellsFrames); its hash is checked against the signed answer.",
   inputSchema: {
     camera: z.string().describe("Camera label from list_cameras, e.g. ev-cp-1"),
-    question: z.string().optional().describe("Question id from the camera's description, e.g. status. Defaults to the camera's first question."),
+    question: z.string().optional().describe("Question id from the camera's description, e.g. status, or describe. Defaults to the camera's first question."),
+    frame: z.boolean().optional().describe("Also buy the frame itself, from cameras that sell frames"),
   },
-}, async ({ camera, question }) => reply(await pay(`${await router()}?camera=${encodeURIComponent(camera)}${question ? `&q=${encodeURIComponent(question)}` : ""}`)));
+}, async ({ camera, question, frame }) => {
+  const body = await pay(`${await router()}?camera=${encodeURIComponent(camera)}${question ? `&q=${encodeURIComponent(question)}` : ""}${frame ? "&frame=1" : ""}`);
+  if (!body.frame) return reply(body);
+  const { base64, mimeType } = body.frame;
+  const matches = createHash("sha256").update(Buffer.from(base64, "base64")).digest("hex") === body.frameHash;
+  delete body.frame;
+  body.frameCheck = matches ? "The frame's SHA-256 matches the frameHash the camera signed." : "WARNING: the frame does not match the signed frameHash.";
+  return { content: [{ type: "text", text: JSON.stringify(body, null, 2) }, { type: "image", data: base64, mimeType }] };
+});
 
 server.registerTool("ask_anything", {
   title: "Ask a plain question",

@@ -8,7 +8,6 @@ let catalogue = { cameras: [] };
 async function loadCameras(fresh = false) {
   catalogue = await fetch(`${API}/api/cameras${fresh ? "?fresh=1" : ""}`).then((r) => r.json());
   $("parent").innerHTML = `<a href="${ensLink(catalogue.parent)}" target="_blank" rel="noopener">${esc(catalogue.parent)}</a>`;
-  $("price").textContent = hbar(catalogue.askPrice);
   $("ids").innerHTML = `Router <a href="https://hashscan.io/testnet/account/${catalogue.router}" target="_blank" rel="noopener">${catalogue.router}</a>
     <span>Log <a href="https://hashscan.io/testnet/topic/${catalogue.topic}" target="_blank" rel="noopener">${catalogue.topic}</a></span>`;
   const active = catalogue.cameras.filter((c) => c.status === "active");
@@ -31,6 +30,18 @@ async function loadCameras(fresh = false) {
 function fillQuestions() {
   const cam = catalogue.cameras.find((c) => c.label === $("camera").value);
   $("question").innerHTML = (cam?.questions ?? []).map((q) => `<option value="${q.id}">${esc(q.label)}</option>`).join("");
+  $("framerow").hidden = !cam?.frames;
+  if (!cam?.frames) $("frame").checked = false;
+  setPrice();
+}
+function setPrice() { $("price").textContent = hbar(Number(catalogue.askPrice) + ($("frame").checked ? 1_000_000 : 0)); }
+$("frame").addEventListener("change", setPrice);
+
+// The camera signed the SHA-256 of its frame; check the picture we were given is that frame.
+async function frameMatches(dataUrl, frameHash) {
+  const bytes = Uint8Array.from(atob(dataUrl.split(",")[1]), (c) => c.charCodeAt(0));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("") === frameHash;
 }
 $("camera").addEventListener("change", fillQuestions);
 
@@ -42,7 +53,7 @@ function renderAnswer(r) {
   return `<div class="result">
     ${r.thumbnail ? `<img src="${r.thumbnail}" alt="The frame the camera answered from">` : ""}
     <div><b>${esc(r.label ?? r.question)}</b> <span class="muted">${esc(r.place)}</span></div>
-    <dl class="kv">${fields}<dt>frame hash</dt><dd>${esc(r.frameHash ?? "none")}</dd></dl>
+    <dl class="kv">${fields}<dt>frame hash</dt><dd>${esc(r.frameHash ?? "none")}</dd>${r.frameCheck ? `<dt>frame check</dt><dd class="${r.frameCheck.ok ? "" : "err"}">${r.frameCheck.ok ? "matches the signed hash" : "does not match the signed hash"}</dd>` : ""}</dl>
     <div class="row">
       ${paid ? `<a href="${txLink(paid)}" target="_blank" rel="noopener">Asker paid router</a>` : ""}
       ${p.routerPaidCamera ? `<a href="${p.routerPaidCamera}" target="_blank" rel="noopener">Router paid camera</a>` : ""}
@@ -55,7 +66,8 @@ $("ask").addEventListener("click", async () => {
   $("ask").disabled = true;
   $("result").innerHTML = `<div class="result muted">Paying the router, which pays the camera for a fresh frame...</div>`;
   try {
-    const r = await fetch(`${API}/api/demo-ask`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ camera: $("camera").value, q: $("question").value }) }).then((x) => x.json());
+    const r = await fetch(`${API}/api/demo-ask`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ camera: $("camera").value, q: $("question").value, frame: $("frame").checked }) }).then((x) => x.json());
+    if (r.thumbnail && r.frameHash) r.frameCheck = { ok: await frameMatches(r.thumbnail, r.frameHash) };
     $("result").innerHTML = renderAnswer(r);
   } catch (e) { $("result").innerHTML = renderAnswer({ error: e.message }); }
   $("ask").disabled = false;

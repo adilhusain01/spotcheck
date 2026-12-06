@@ -130,8 +130,8 @@
     <ol class="steps">
       <li><span class="n">1</span><div><h3>Find</h3><p>The agent reads spotcheck.eth and picks a camera from its records.</p><p class="tech">ENSv2 on Sepolia · agent-context · agent-endpoint[web]</p></div></li>
       <li><span class="n">2</span><div><h3>Pay</h3><p>It pays the router, and the router pays the camera, each over x402.</p><p class="tech">exact scheme · hedera:testnet · HBAR</p></div></li>
-      <li><span class="n">3</span><div><h3>Look</h3><p>The camera reads a fresh frame and fills in the answer. It counts people and never says who they are.</p><p class="tech">one frame per paid question</p></div></li>
-      <li><span class="n">4</span><div><h3>Prove</h3><p>The camera signs the answer with its own key and logs it, with the frame's hash, to a Hedera topic.</p><p class="tech">HCS topic 0.0.11753322</p></div></li>
+      <li><span class="n">3</span><div><h3>Look</h3><p>The camera reads a fresh frame and answers the question, or says what it sees. It counts people and never says who they are.</p><p class="tech">one frame per paid question</p></div></li>
+      <li><span class="n">4</span><div><h3>Prove</h3><p>The camera signs the answer with its own key and logs it, with the frame's hash, to a Hedera topic. Buy the frame too and you can check it is the picture that was signed.</p><p class="tech">HCS topic 0.0.11753322 · frame +0.01 HBAR where the owner allows</p></div></li>
       <li><span class="n">5</span><div><h3>Prune</h3><p>The router checks cameras with a code only it knows. A liar is dropped on ENS and its bond refunds the agents it misled.</p><p class="tech">0.5 HBAR bond per camera</p></div></li>
     </ol>
   </div>
@@ -140,7 +140,7 @@
 <section class="sec" aria-labelledby="places-title">
   <div class="frame">
     <h2 id="places-title">Any place with a camera.</h2>
-    <p class="sub">A kind of place is a few lines of data: the questions and what the answer must say.</p>
+    <p class="sub">A kind of place is a few lines of data: the questions and what the answer must say. Every camera also answers the open one: what can you see right now?</p>
     <ul class="places" id="places">
       <li data-kind="ev-charger"><h3>EV chargers</h3><p>Is the charger working and free right now?</p><span class="live"></span></li>
       <li data-kind="fuel-queue"><h3>CNG and fuel pumps</h3><p>How long is the queue right now?</p><span class="live"></span></li>
@@ -174,7 +174,7 @@
       <button role="tab" aria-selected="false" aria-controls="tab-node" id="t-node" tabindex="-1">Node script</button>
     </div>
     <div class="panel" role="tabpanel" id="tab-mcp" aria-labelledby="t-mcp">
-      <p>Three tools for Claude, Cursor or any MCP client: <span class="mono">list_cameras</span>, <span class="mono">ask_camera</span> and <span class="mono">ask_anything</span>.</p>
+      <p>Three tools for Claude, Cursor or any MCP client: <span class="mono">list_cameras</span>, <span class="mono">ask_camera</span> and <span class="mono">ask_anything</span>. Ask a camera <span class="mono">describe</span> to hear what it sees, and set <span class="mono">frame</span> to get the picture back, checked against the signed hash.</p>
       <div class="code"><button class="copy" aria-label="Copy the install commands">Copy</button><pre><code>curl -O https://spotcheck.adilhusain.dev/mcp.mjs
 npm i viem @x402/fetch @x402/hedera @hiero-ledger/sdk @modelcontextprotocol/sdk zod</code></pre></div>
       <div class="code"><button class="copy" aria-label="Copy the MCP config">Copy</button><pre><code>{
@@ -191,7 +191,8 @@ npm i viem @x402/fetch @x402/hedera @hiero-ledger/sdk @modelcontextprotocol/sdk 
       <p>One file. It reads the router's address from ENS, pays and prints the signed answer.</p>
       <div class="code"><button class="copy" aria-label="Copy the script commands">Copy</button><pre><code>curl -O https://spotcheck.adilhusain.dev/ask.mjs
 npm i viem @x402/fetch @x402/hedera @hiero-ledger/sdk
-HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=&lt;testnet key&gt; node ask.mjs "Is the EV charger at Connaught Place free?"</code></pre></div>
+HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=&lt;testnet key&gt; node ask.mjs "Is the EV charger at Connaught Place free?"
+HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=&lt;testnet key&gt; node ask.mjs ev-cp-1 describe --frame</code></pre></div>
     </div>
     <p class="note">No testnet account yet? The <a href="https://portal.hedera.com">Hedera portal</a> gives you one with free HBAR.</p>
   </div>

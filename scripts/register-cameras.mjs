@@ -5,12 +5,12 @@ import fs from "node:fs";
 import { config } from "../src/config.mjs";
 import { PARENT, writeRecords } from "../src/ens.mjs";
 import { sendHbar } from "../src/hedera.mjs";
-import { VERTICALS } from "../src/verticals.mjs";
+import { questionsOf, VERTICALS } from "../src/verticals.mjs";
 
 const FILE = "data/cameras.json";
 const BOND = 50_000_000n; // 0.5 HBAR posted by each camera to the router
 const DEMO = [
-  { label: "ev-cp-1", role: "cam-ev-1", vertical: "ev-charger", place: "EV charger, Connaught Place car park, New Delhi", geo: "28.6315,77.2167", price: 2_000_000 },
+  { label: "ev-cp-1", role: "cam-ev-1", vertical: "ev-charger", place: "EV charger, Connaught Place car park, New Delhi", geo: "28.6315,77.2167", price: 2_000_000, frames: true },
   { label: "chai-janpath-1", role: "cam-ev-2", vertical: "shop-queue", place: "Tea stall counter, Janpath, New Delhi", geo: "28.6250,77.2186", price: 2_000_000 },
   { label: "ev-cyberhub-1", role: "cam-liar", vertical: "ev-charger", place: "EV charger, Cyber Hub, Gurugram", geo: "28.4950,77.0890", price: 2_000_000, liar: true },
   { label: "site-faridabad-1", role: "cam-site-1", vertical: "construction-site", place: "Construction site, Faridabad", geo: "28.41,77.31", price: 2_000_000 },
@@ -24,12 +24,14 @@ for (const cam of DEMO) {
     local[cam.label].bondTx = await sendHbar(acct, config.router.accountId, BOND, `Spotcheck bond ${cam.label}`);
     local[cam.label].bond = BOND.toString();
   }
+  local[cam.label].frames = !!cam.frames; // the owner's choice: may askers buy the frame itself?
   fs.writeFileSync(FILE, JSON.stringify(local, null, 2));
   const v = VERTICALS[cam.vertical];
   const context = [
     `# ${cam.place}`,
     `A Spotcheck camera agent (${v.title}). It answers questions about this place from a fresh camera frame, signs each answer and logs it to Hedera topic ${config.topicId}. It never identifies people.`,
-    `Questions: ${Object.entries(v.questions).map(([id, q]) => `${id} (${q.label})`).join("; ")}.`,
+    `Questions: ${Object.entries(questionsOf(cam.vertical)).map(([id, q]) => `${id} (${q.label})`).join("; ")}.`,
+    cam.frames ? `Frame: add frame=1 to buy the frame itself for ${Number(config.framePrice) / 1e8} HBAR more; its SHA-256 is the signed frameHash.` : "Frame: not sold; answers only.",
     `Price: ${cam.price / 1e8} HBAR per answer over x402 on hedera:testnet, paid to ${acct.accountId}. Bond: ${Number(BOND) / 1e8} HBAR held by the router.`,
   ].join("\n");
   const tx = await writeRecords(`${cam.label}.${PARENT}`, {
@@ -41,6 +43,7 @@ for (const cam of DEMO) {
     "spotcheck.price": cam.price,
     "spotcheck.hedera": acct.accountId,
     "spotcheck.status": "active",
+    "spotcheck.frames": cam.frames ? "yes" : "no",
   }, acct.evm.startsWith("0x") ? acct.evm : `0x${acct.evm}`);
   console.log(cam.label, tx);
 }

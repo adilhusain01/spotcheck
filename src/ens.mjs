@@ -54,7 +54,7 @@ export const readText = (name, key) => ensClient.getEnsText({ name: normalize(na
 
 export const CAMERA_KEYS = [
   "agent-context", "agent-endpoint[web]", "spotcheck.vertical", "spotcheck.place", "spotcheck.geo",
-  "spotcheck.price", "spotcheck.hedera", "spotcheck.status", "spotcheck.score", "spotcheck.checks",
+  "spotcheck.price", "spotcheck.hedera", "spotcheck.status", "spotcheck.score", "spotcheck.checks", "spotcheck.frames",
 ];
 
 // Discovery: the parent's index record lists camera labels; each camera's records describe it.
@@ -72,6 +72,7 @@ export async function discoverCameras() {
       vertical: r["spotcheck.vertical"], place: r["spotcheck.place"], lat, lng,
       price: BigInt(r["spotcheck.price"] ?? "0"), hedera: r["spotcheck.hedera"],
       endpoint: r["agent-endpoint[web]"], status: r["spotcheck.status"] ?? "active",
+      frames: r["spotcheck.frames"] === "yes",
       score: Number(r["spotcheck.score"] ?? 0), checks: Number(r["spotcheck.checks"] ?? 0),
       context: r["agent-context"],
     };

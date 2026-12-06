@@ -84,7 +84,22 @@ export const SPOT_CHECK = {
   fields: { code: "the 4 digits shown under the word SPOTCHECK, or null if that word and code are not both clearly readable" },
 };
 
+// The open question every camera answers, whatever its kind of place.
+export const DESCRIBE = {
+  label: "What can you see right now?",
+  prompt: "This frame is from a camera at a real place. Say what it shows right now.",
+  fields: {
+    scene: "string, one plain sentence on the place and what is happening",
+    things: "array of short strings, the main objects visible",
+    people_count: "integer, people visible (count only, never describe anyone)",
+    notable: "string or null, anything unusual such as something blocked, broken, on fire or out of place",
+  },
+};
+
+// A kind of place's own questions plus the open one.
+export const questionsOf = (vertical) => (VERTICALS[vertical] ? { ...VERTICALS[vertical].questions, describe: DESCRIBE } : {});
+
 export function questionFor(vertical, qid) {
   if (qid === "spotcheck") return SPOT_CHECK;
-  return VERTICALS[vertical]?.questions[qid] ?? null;
+  return questionsOf(vertical)[qid] ?? null;
 }
