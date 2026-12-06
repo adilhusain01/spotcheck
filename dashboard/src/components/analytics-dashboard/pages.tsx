@@ -1,5 +1,6 @@
 "use client";
 
+import { RetakeStill } from "@/components/spotcheck-pages";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { ACCENTS, useDashboard, type AnalyticsDashboardAccent } from "./context";
 import type { AnalyticsActivity, AnalyticsKpi, AnalyticsKpiIcon, AnalyticsPerson, AnalyticsPrStatus, AnalyticsPullRequest, AnalyticsRepository } from "./data";
@@ -37,6 +38,12 @@ export function OverviewPage() {
   const caption = data.ranges.find((r) => r.id === range)?.caption;
   const today = data.pullRequests.filter((pr) => pr.today);
   const activity = data.activity[range] ?? EMPTY_ACTIVITY;
+  // Only cameras that answered in this range go in the legend, and the five busiest in the top list.
+  const total = (h: string) => (activity.series[h] ?? []).reduce((a: number, b: number) => a + b, 0);
+  const ranked = [...data.people].sort((a, b) => total(b.handle) - total(a.handle));
+  const active = ranked.filter((p) => total(p.handle) > 0);
+  const legend = active.length ? active : ranked.slice(0, 3);
+  const top = ranked.slice(0, 5);
 
   return (
     <div className="page-content">
@@ -65,7 +72,7 @@ export function OverviewPage() {
               Answers by camera
             </h2>
             <ul className="legend" aria-label="Cameras">
-              {data.people.map((p) => (
+              {legend.map((p) => (
                 <li key={p.handle}>
                   <i style={{ "--c": p.color } as CSSProperties} aria-hidden="true" />
                   {p.handle}
@@ -82,7 +89,7 @@ export function OverviewPage() {
               Top cameras
             </h2>
           </header>
-          <Leaderboard data={activity} people={data.people} />
+          <Leaderboard data={activity} people={top} />
         </section>
       </div>
 
@@ -304,6 +311,7 @@ function RepoCard({ repo, index, starred, onStar }: { repo: AnalyticsRepository;
         {repo.image ? <img src={repo.image} alt={`Preview still of ${repo.description}`} loading="lazy" /> : <span>No preview yet. It is taken the first time the camera connects.</span>}
         <span className="sc-still-tag">Preview still</span>
       </div>
+      {repo.publisher ? <p className="field-hint">Public feed: {repo.publisher}</p> : <RetakeStill label={repo.name.replace(/^.*\//, "")} online={repo.visibility === "Live"} />}
       <div className="repo-head">
         <VisIcon size={15} strokeWidth={1.8} className="repo-vis-icon" />
         <h2 className="repo-name">
@@ -490,7 +498,7 @@ export function SettingsPage() {
   const [save, setSave] = useState<SaveState>("idle");
   const timers = useRef<number[]>([]);
   const dirty = JSON.stringify(form) !== JSON.stringify(saved);
-  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email);
+  const emailValid = form.email.trim().length > 0;
 
   useEffect(() => {
     const pending = timers.current;
@@ -519,7 +527,7 @@ export function SettingsPage() {
       <header className="page-head enter" style={{ "--i": 1 } as CSSProperties}>
         <div className="page-head-text">
           <h1 className="page-title">Settings</h1>
-          <p className="page-sub">Manage your profile, notifications and how {assistantName} answers PR questions.</p>
+          <p className="page-sub">Manage your profile, notifications and how {assistantName} answers questions about a camera.</p>
         </div>
       </header>
 
@@ -547,17 +555,17 @@ export function SettingsPage() {
               <input value={form.name} onChange={(e) => update("name", e.target.value)} autoComplete="nickname" />
             </label>
             <label className="field">
-              <span className="field-label">Email</span>
+              <span className="field-label">Hedera account and ENS name</span>
               <input
-                type="email"
+                type="text"
                 value={form.email}
                 onChange={(e) => update("email", e.target.value)}
-                autoComplete="email"
+                autoComplete="off"
                 aria-invalid={!emailValid}
                 aria-describedby={`${id}-email-hint`}
               />
               <span id={`${id}-email-hint`} className="field-hint" data-error={!emailValid}>
-                {emailValid ? "Used for review requests and the weekly digest." : "Enter a valid email address."}
+                {emailValid ? "Where askers pay and where the cameras are listed." : "Enter the router's account."}
               </span>
             </label>
           </div>
@@ -597,17 +605,17 @@ export function SettingsPage() {
             <li className="setting-row">
               <div>
                 <p className="setting-title">Answer style</p>
-                <p className="setting-detail">How much detail replies in the PR panel include.</p>
+                <p className="setting-detail">How much detail replies in the answer panel include.</p>
               </div>
               <Segmented label="Answer style" options={STYLES} value={form.style} onChange={(v) => update("style", v)} />
             </li>
             <li className="setting-row">
               <div>
                 <p id={`${id}-diff`} className="setting-title">
-                  Include the diff
+                  Include the photo
                 </p>
                 <p id={`${id}-diff-d`} className="setting-detail">
-                  Send changed lines along with the description for sharper answers.
+                  Send the paid photo along with the answer for sharper follow-up replies.
                 </p>
               </div>
               <Switch checked={form.includeDiff} onChange={(v) => update("includeDiff", v)} labelledBy={`${id}-diff`} describedBy={`${id}-diff-d`} />

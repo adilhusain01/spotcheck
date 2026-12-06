@@ -49,8 +49,8 @@ const COMPACT_WIDTH = 760;
 const EXIT_MS = 150;
 
 const NAV = [
-  { page: "overview", label: "Overview", Icon: HomeIcon },
   { page: "globe", label: "Globe", Icon: GlobeNavIcon },
+  { page: "overview", label: "Overview", Icon: HomeIcon },
   { page: "ask", label: "Ask a camera", Icon: AskNavIcon },
   { page: "repositories", label: "Cameras", Icon: LayersIcon },
   { page: "reviews", label: "Answers", Icon: CodeIcon },
@@ -279,7 +279,7 @@ export function AnalyticsDashboard({
           data-booted={booted}
         >
           <nav id={navId} className="rail" aria-label="Primary" data-expanded={navOpen}>
-            <button type="button" className="rail-brand press" aria-label={`${brand.name} overview`} onClick={() => navigate("overview")}>
+            <button type="button" className="rail-brand press" aria-label={`${brand.name} overview`} onClick={() => navigate("globe")}>
               {brand.logo ? (
                 <span className="rail-logo-custom">{brand.logo}</span>
               ) : (

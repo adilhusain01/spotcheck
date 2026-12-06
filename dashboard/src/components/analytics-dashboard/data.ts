@@ -49,6 +49,7 @@ export type AnalyticsRepository = {
   activity: number[];
   /** Preview still of the view. */
   image?: string | null;
+  publisher?: string | null;
 };
 
 export type AnalyticsPrStatus = { kind: "merged" | "review" | "open"; label: string };

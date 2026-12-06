@@ -5,6 +5,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useDashboard } from "@/components/analytics-dashboard/context";
 import { API, SITE, TOPIC, hbar, type Camera } from "@/spotcheck-data";
 import { useSpotcheck } from "@/spotcheck-store";
+import { kindIcon, KIND_WORDS } from "@/kinds";
 
 type IconProps = { size?: number; strokeWidth?: number; className?: string };
 const Svg = ({ size = 19, strokeWidth = 1.7, className, children }: IconProps & { children: ReactNode }) => (
@@ -17,6 +18,40 @@ export const AgentNavIcon = (p: IconProps) => <Svg {...p}><rect x="4" y="7" widt
 const enter = (i: number) => ({ "--i": i }) as CSSProperties;
 const stateOf = (c: Camera) => (c.status === "pruned" ? "pruned" : c.online ? "live" : "off");
 const WORDS = { live: "Live now", off: "Offline", pruned: "Pruned for lying" } as const;
+
+/* ───────────── Preview still ───────────── */
+
+// The owner of a camera that was moved retakes its preview still; the pairing code proves ownership.
+export function RetakeStill({ label, online }: { label: string; online: boolean }) {
+  const { refresh } = useSpotcheck();
+  const [open, setOpen] = useState(false);
+  const [pair, setPair] = useState("");
+  const [state, setState] = useState<{ busy?: boolean; msg?: string; ok?: boolean }>({});
+  async function go() {
+    setState({ busy: true });
+    try {
+      const r = await fetch(`${API}/api/preview/${label}/retake`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pair: pair.trim() }) });
+      const b = await r.json();
+      if (!r.ok) throw new Error(b.error ?? "Could not update the still.");
+      setState({ ok: true, msg: "Updated with a fresh photo from the camera." });
+      setOpen(false); setPair(""); refresh();
+    } catch (e) { setState({ ok: false, msg: (e as Error).message }); }
+  }
+  if (!open) return (
+    <div className="sc-retake">
+      <button type="button" className="btn press" disabled={!online} onClick={() => { setOpen(true); setState({}); }}>Update still</button>
+      <span className="field-hint" data-error={state.ok === false}>{state.msg ?? (online ? "Moved the camera? Take a new still." : "The camera must be online to take a new still.")}</span>
+    </div>
+  );
+  return (
+    <div className="sc-retake">
+      <input value={pair} onChange={(e) => setPair(e.target.value)} placeholder="Pairing code" aria-label="Pairing code" autoComplete="off" />
+      <button type="button" className="btn btn-primary press" disabled={!pair.trim() || state.busy} onClick={go}>{state.busy ? "Taking photo…" : "Take new still"}</button>
+      <button type="button" className="btn press" onClick={() => setOpen(false)}>Cancel</button>
+      {state.msg && <span className="field-hint" data-error={state.ok === false}>{state.msg}</span>}
+    </div>
+  );
+}
 
 /* ───────────── Globe ───────────── */
 
@@ -55,6 +90,7 @@ export function CameraGlobe({ cameras, onAsk, height }: { cameras: Camera[]; onA
       const s = stateOf(c);
       const pin = document.createElement("button");
       pin.className = `sc-pin ${s}`;
+      pin.innerHTML = kindIcon(c.kind ?? "road", "#fff", 13);
       pin.setAttribute("aria-label", `${c.place}: ${WORDS[s]}`);
       const box = document.createElement("div");
       box.className = "sc-pop";
@@ -62,7 +98,7 @@ export function CameraGlobe({ cameras, onAsk, height }: { cameras: Camera[]; onA
       if (c.preview) { const img = document.createElement("img"); img.src = c.preview; img.alt = `Preview still of ${c.place}`; box.prepend(img); }
       box.querySelector("b")!.textContent = c.place;
       box.querySelector(".mono")!.textContent = c.name;
-      box.querySelector(".st")!.textContent = `${WORDS[s]} · ${c.questions.length} question${c.questions.length === 1 ? "" : "s"}`;
+      box.querySelector(".st")!.textContent = `${KIND_WORDS[c.kind ?? "road"]} · ${WORDS[s]}`;
       if (s === "live") {
         const go = document.createElement("button");
         go.className = "btn btn-primary press"; go.textContent = "Ask this camera";
@@ -126,35 +162,32 @@ function AnswerView({ r }: { r: Result }) {
   );
 }
 
+const ANY = "__any";
+
 export function AskPage() {
   const id = useId();
   const { cameras, picked, pick, refresh } = useSpotcheck();
   const usable = cameras.filter((c) => c.status !== "pruned");
-  const cam = usable.find((c) => c.label === picked) ?? usable.find((c) => c.online) ?? usable[0];
+  const any = picked === ANY;
+  const cam = any ? undefined : usable.find((c) => c.label === picked) ?? usable.find((c) => c.online) ?? usable[0];
   const [q, setQ] = useState("");
   const question = cam?.questions.find((x) => x.id === q)?.id ?? cam?.questions[0]?.id ?? "describe";
   const [frame, setFrame] = useState(false);
-  const [busy, setBusy] = useState<"" | "one" | "any">("");
+  const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
-  const [plain, setPlain] = useState("Is there a working EV charger free near Connaught Place right now?");
-  const [plainResult, setPlainResult] = useState<Result | null>(null);
+  const [plain, setPlain] = useState("Is the traffic moving near Piccadilly Circus right now?");
+  const price = any ? 8_000_000 : 5_000_000 + (frame && cam?.frames ? 1_000_000 : 0);
+  const stills = usable.filter((c) => c.preview).slice(0, 6);
 
-  async function askOne() {
-    if (!cam) return;
-    setBusy("one"); setResult(null);
+  async function ask() {
+    setBusy(true); setResult(null);
     try {
-      const r = await fetch(`${API}/api/demo-ask`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ camera: cam.label, q: question, frame: frame && cam.frames }) }).then((x) => x.json());
-      setResult(r); refresh();
+      const r: Result = any
+        ? await fetch(`${API}/api/demo-ask-anything`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: plain }) }).then((x) => x.json())
+        : await fetch(`${API}/api/demo-ask`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ camera: cam?.label, q: question, frame: frame && cam?.frames }) }).then((x) => x.json());
+      setResult(any ? { ...r, thumbnail: r.findings?.find((f) => f.thumbnail)?.thumbnail } : r); refresh();
     } catch { setResult({ error: "Could not reach the router. Try again." }); }
-    setBusy("");
-  }
-  async function askAny() {
-    setBusy("any"); setPlainResult(null);
-    try {
-      const r = await fetch(`${API}/api/demo-ask-anything`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: plain }) }).then((x) => x.json());
-      setPlainResult(r); refresh();
-    } catch { setPlainResult({ error: "Could not reach the router. Try again." }); }
-    setBusy("");
+    setBusy(false);
   }
 
   return (
@@ -162,58 +195,64 @@ export function AskPage() {
       <header className="page-head enter" style={enter(1)}>
         <div className="page-head-text">
           <h1 className="page-title">Ask a camera</h1>
-          <p className="page-sub">A camera takes one fresh photo and answers. Paid here from a demo wallet on Hedera testnet.</p>
+          <p className="page-sub">Pick a camera, or let the router choose. It takes one fresh photo and answers. Paid from a demo wallet on Hedera testnet.</p>
         </div>
       </header>
 
-      <div className="sc-two">
-        <section className="card settings-card enter" style={enter(2)} aria-labelledby={`${id}-one`}>
-          <h2 id={`${id}-one`} className="card-title">One camera · {hbar(5_000_000 + (frame && cam?.frames ? 1_000_000 : 0))} HBAR</h2>
-          {cam && (
-            <figure className="sc-still sc-still-ask">
+      <section className="card settings-card enter sc-ask" style={enter(2)} aria-labelledby={`${id}-ask`}>
+        <div className="sc-ask-view">
+          {cam ? (
+            <figure className="sc-still sc-still-big" data-empty={!cam.preview}>
               {cam.preview ? <img src={cam.preview} alt={`Preview still of ${cam.place}`} /> : <span>No preview yet for this camera.</span>}
-              <figcaption className="sc-still-tag">Preview still: what this camera looks at. Your answer comes from a fresh photo.</figcaption>
+              <figcaption className="sc-still-tag">Preview still · {cam.place}</figcaption>
             </figure>
+          ) : (
+            <div className="sc-mosaic" aria-label="Some of the cameras the router can ask">
+              {stills.map((c) => (
+                <button type="button" key={c.label} className="sc-still press" onClick={() => { pick(c.label); setQ(""); setResult(null); }} title={`Ask ${c.place}`}>
+                  <img src={c.preview!} alt="" /><span className="sc-still-tag">{c.place}</span>
+                </button>
+              ))}
+            </div>
           )}
+          {cam && (cam.publisher ? <p className="field-hint">Public feed: {cam.publisher}. It refreshes every few minutes; each answer carries its frame time.</p> : <RetakeStill key={cam.label} label={cam.label} online={cam.online} />)}
+        </div>
+
+        <div className="sc-ask-form">
+          <h2 id={`${id}-ask`} className="card-title">Your question · {hbar(price)} HBAR</h2>
           <div className="fields">
             <label className="field">
               <span className="field-label">Camera</span>
-              <select value={cam?.label ?? ""} onChange={(e) => { pick(e.target.value); setQ(""); }}>
+              <select value={any ? ANY : cam?.label ?? ""} onChange={(e) => { pick(e.target.value); setQ(""); setResult(null); }}>
+                <option value={ANY}>Any camera: the router picks which to pay</option>
                 {usable.map((c) => <option key={c.label} value={c.label}>{c.place}{c.online ? "" : " (offline)"}</option>)}
               </select>
             </label>
-            <label className="field">
-              <span className="field-label">Question</span>
-              <select value={question} onChange={(e) => setQ(e.target.value)}>
-                {cam?.questions.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
-              </select>
-            </label>
+            {any ? (
+              <label className="field">
+                <span className="field-label">Ask in plain words</span>
+                <textarea rows={3} value={plain} onChange={(e) => setPlain(e.target.value)} />
+                <span className="field-hint">The router reads every camera's ENS records, pays the ones worth asking, and writes one answer.</span>
+              </label>
+            ) : (
+              <label className="field">
+                <span className="field-label">Question</span>
+                <select value={question} onChange={(e) => setQ(e.target.value)}>
+                  {cam?.questions.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+                </select>
+              </label>
+            )}
             {cam?.frames && (
               <label className="sc-check"><input type="checkbox" checked={frame} onChange={(e) => setFrame(e.target.checked)} /> Buy the photo too (0.01 HBAR more). Its hash is checked against the signed answer.</label>
             )}
           </div>
           <div className="sc-actions">
-            <button type="button" className="btn btn-primary press" disabled={!cam || !!busy} onClick={askOne}>{busy === "one" ? "The camera is looking…" : "Ask"}</button>
+            <button type="button" className="btn btn-primary press" disabled={busy || (any ? !plain.trim() : !cam)} onClick={ask}>{busy ? (any ? "Asking cameras…" : "The camera is looking…") : "Ask"}</button>
             {cam && !cam.online && <span className="field-hint">This camera is offline. You won't be charged if it can't answer.</span>}
           </div>
           {result && <AnswerView r={result} />}
-        </section>
-
-        <section className="card settings-card enter" style={enter(2.5)} aria-labelledby={`${id}-any`}>
-          <h2 id={`${id}-any`} className="card-title">Any question · 0.08 HBAR</h2>
-          <div className="fields">
-            <label className="field">
-              <span className="field-label">Ask in plain words</span>
-              <input value={plain} onChange={(e) => setPlain(e.target.value)} />
-              <span className="field-hint">The router reads every camera's ENS records, decides which are worth paying, and writes one answer.</span>
-            </label>
-          </div>
-          <div className="sc-actions">
-            <button type="button" className="btn btn-primary press" disabled={!plain.trim() || !!busy} onClick={askAny}>{busy === "any" ? "Asking cameras…" : "Ask"}</button>
-          </div>
-          {plainResult && <AnswerView r={{ ...plainResult, thumbnail: plainResult.findings?.find((f) => f.thumbnail)?.thumbnail }} />}
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
   );
 }

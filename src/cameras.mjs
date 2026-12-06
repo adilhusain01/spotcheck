@@ -49,6 +49,11 @@ export function attachPhoneHub(server) {
         ws.send(JSON.stringify({ type: "ready", label, payTo: payoutOf(label) }));
         setTimeout(() => capturePreview(label).catch(() => {}), 2000);
         emit("camera-online", { camera: label });
+      } else if (msg.type === "retake" && label) {
+        // The owner moved the phone: take a new preview still of the view.
+        capturePreview(label, { force: true })
+          .then(() => ws.send(JSON.stringify({ type: "preview", ok: true })))
+          .catch((e) => ws.send(JSON.stringify({ type: "preview", ok: false, error: e.message })));
       } else if (msg.type === "frame" && pending.has(msg.id)) {
         pending.get(msg.id)(msg.jpeg);
         pending.delete(msg.id);
@@ -76,7 +81,7 @@ export async function capturePreview(label, { force = false } = {}) {
   const jpeg = await grabFrame(label);
   fs.mkdirSync(PREVIEWS, { recursive: true });
   fs.writeFileSync(previewFile(label), Buffer.from(jpeg, "base64"));
-  writeRecords(`${label}.${PARENT}`, { "spotcheck.preview": previewUrl(label) }).catch(() => {});
+  await writeRecords(`${label}.${PARENT}`, { "spotcheck.preview": previewUrl(label) }).catch(() => {});
   emit("preview", { camera: label });
   return true;
 }
@@ -108,6 +113,9 @@ function grabCctvFrame(source, label) {
   if (/^https?:/.test(source)) {
     return fetch(source, { signal: AbortSignal.timeout(10_000) }).then(async (r) => {
       if (!r.ok) throw new Error(`snapshot answered ${r.status}`);
+      // Public feeds refresh every few minutes; the answer carries when this frame was taken.
+      const taken = r.headers.get("last-modified");
+      if (taken) frameTimes.set(label, new Date(taken).toISOString());
       return Buffer.from(await r.arrayBuffer()).toString("base64");
     });
   }

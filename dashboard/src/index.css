@@ -8,7 +8,7 @@ body { background: #0b0f11; }
 .sc-globe { width: 100%; background: radial-gradient(ellipse at 50% 45%, #1b2428 0%, #0b0f11 70%); }
 .sc-globe .maplibregl-ctrl-group { background: #1b2428; }
 .sc-globe .maplibregl-ctrl-icon { filter: invert(1); }
-.sc-pin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #eef0ec; background: #6b777c; padding: 0; cursor: pointer; }
+.sc-pin { width: 26px; height: 26px; border-radius: 8px; border: 2px solid #eef0ec; background: #6b777c; padding: 0; cursor: pointer; display: grid; place-items: center; }
 .sc-pin.live { background: #2f9e5b; box-shadow: 0 0 0 6px rgb(47 158 91 / .28), 0 0 18px 4px rgb(47 158 91 / .5); }
 .sc-pin.pruned { background: #d4541c; }
 .maplibregl-popup-content { border-radius: 12px; padding: 14px 16px; background: #161b1e; color: #eef0ec; font: 14px/1.4 inherit; }
@@ -51,5 +51,21 @@ body { background: #0b0f11; }
 .sc-still img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sc-still > span:not(.sc-still-tag) { font-size: 12.5px; opacity: .55; padding: 0 16px; text-align: center; }
 .sc-still-tag { position: absolute; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 500; color: #fff; background: rgb(11 15 17 / .62); }
-.sc-still-ask { margin: 12px 0 14px; max-height: 260px; }
+.sc-still-ask { margin: 12px 0 10px; width: 100%; }
+.sc-still[data-empty="true"] { aspect-ratio: auto; height: 72px; }
 .sc-pop img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; margin-bottom: 6px; }
+.sc-retake { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
+.sc-retake input { flex: 1 1 140px; min-width: 0; font: inherit; padding: 7px 10px; border-radius: 9px; border: 0; background: #fff; box-shadow: inset 0 0 0 1px rgb(24 24 27 / .12); }
+.sc-retake .field-hint { font-size: 12.5px; }
+.sc-still[data-empty="true"] .sc-still-tag { display: none; }
+/* Ask: one card, big still on the left, the question and its answer on the right. */
+.obsidian-analytics-dashboard .sc-ask { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@container analytics-dashboard (max-width: 900px) { .obsidian-analytics-dashboard .sc-ask { grid-template-columns: 1fr; } }
+.obsidian-analytics-dashboard .sc-ask > * { min-width: 0; }
+.obsidian-analytics-dashboard .sc-ask .fields { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 12px; }
+.obsidian-analytics-dashboard .sc-ask .field, .obsidian-analytics-dashboard .sc-ask select, .obsidian-analytics-dashboard .sc-ask textarea { min-width: 0; width: 100%; }
+.obsidian-analytics-dashboard .sc-ask textarea { resize: vertical; font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid rgb(24 24 27 / .12); background: #fff; }
+.sc-still-big { margin: 0 0 10px; width: 100%; aspect-ratio: 16 / 10; }
+.sc-mosaic { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sc-mosaic .sc-still { margin: 0; border: 0; padding: 0; cursor: pointer; }
+.sc-mosaic .sc-still-tag { max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

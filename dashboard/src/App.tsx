@@ -32,7 +32,7 @@ export default function App() {
       <div style={{ height: "100dvh" }}>
         <AnalyticsDashboard
           variant="fill"
-          defaultPage={hash ? "ask" : "overview"}
+          defaultPage={hash ? "ask" : "globe"}
           data={state.data}
           brand={{ name: "Spotcheck", logo: <img src={ROUTER_AVATAR} alt="" width={22} height={22} style={{ borderRadius: 6, display: "block" }} /> }}
           user={{ name: "Router agent", email: `${state.stats.router} · spotcheck.eth`, avatar: ROUTER_AVATAR, role: "Earns from askers, pays cameras" }}

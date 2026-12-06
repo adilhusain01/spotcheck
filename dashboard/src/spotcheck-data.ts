@@ -1,4 +1,5 @@
 // Live Spotcheck data in the shape the dashboard block expects: cameras stand in for people and repositories,
+import { KIND_PATHS, type Kind } from "./kinds";
 // paid answers for pull requests. Everything comes from the server's ENS read, the router's books and the
 // Hedera topic, so the numbers match HashScan.
 import type { AnalyticsDashboardData, AnalyticsKpi, AnalyticsPullRequest } from "@/components/analytics-dashboard/data";
@@ -11,7 +12,7 @@ const COLORS = ["#4c9bff", "#2fd0b5", "#f2b54a", "#9d8df5", "#f08a3c", "#e2689b"
 
 export type Camera = {
   label: string; name: string; vertical: string; place: string; lat: number; lng: number; price: string;
-  hedera: string; status: string; frames: boolean; score: number; online: boolean; preview?: string | null;
+  hedera: string; status: string; frames: boolean; score: number; online: boolean; preview?: string | null; kind?: "phone" | "road" | "park"; publisher?: string | null;
   questions: { id: string; label: string }[];
 };
 export type Stats = {
@@ -31,8 +32,9 @@ const short = (name?: string) => String(name ?? "").replace(/\.spotcheck\.eth$/,
 const day = 86_400_000;
 
 // A camera has no face, so each gets a small lens mark in its own colour.
-function lens(color: string) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="${color}"/><path d="M11 15v-4h4M25 11h4v4M29 25v4h-4M15 29h-4v-4" fill="none" stroke="#0b0f11" stroke-width="2.4"/><circle cx="20" cy="20" r="4.5" fill="#0b0f11"/></svg>`;
+function lens(color: string, kind = "road") {
+  const paths = KIND_PATHS[kind as Kind] ?? KIND_PATHS.road;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="${color}"/><g transform="translate(8 8)" fill="none" stroke="#0b0f11" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</g></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
@@ -126,6 +128,7 @@ export async function loadSpotcheck(): Promise<{ data: AnalyticsDashboardData; c
   for (const m of [...answers, ...checks].sort((a, b) => b.seq - a.seq).slice(0, 40)) {
     const label = short(m.body.camera ?? "");
     const cam = cameras.find((c) => c.label === label);
+    if (!cam) continue; // answers from retired demo cameras stay on Hedera but not in this list
     const sale = sales.find((s) => short(s.body.camera) === label && s.seq > m.seq && s.seq - m.seq < 4);
     const isAnswer = m.body.kind === "answer";
     const a = m.body.answer ?? {};
@@ -156,7 +159,7 @@ export async function loadSpotcheck(): Promise<{ data: AnalyticsDashboardData; c
   }
 
   const data: AnalyticsDashboardData = {
-    people: cameras.map((c) => ({ handle: c.label, avatar: lens(color.get(c.label)!), color: color.get(c.label)!, role: c.place })),
+    people: cameras.map((c) => ({ handle: c.label, avatar: lens(color.get(c.label)!, c.kind), color: color.get(c.label)!, role: c.place })),
     ranges: [
       { id: "today", label: "Today", caption: `${today0.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })} · Hedera testnet` },
       { id: "week", label: "Week", caption: `${days[0].toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${days[6].toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · Hedera testnet` },
@@ -174,6 +177,7 @@ export async function loadSpotcheck(): Promise<{ data: AnalyticsDashboardData; c
         updatedMinutes: last ? (Date.now() - last.getTime()) / 60000 : 1e9,
         activity: perDay(mine),
         image: c.preview ?? null,
+        publisher: c.publisher ?? null,
       };
     }),
     pullRequests,

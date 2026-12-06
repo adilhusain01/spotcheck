@@ -2,6 +2,14 @@
 // click a camera to fly to it. Used on the landing page, in the app and on /map.
 // mountGlobe(el, { askHref(label), onCameras(cameras), onSelect(label) }) returns { select(label) }.
 (function () {
+const KIND_PATHS = {
+  phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>',
+  road: '<rect x="8" y="2.5" width="8" height="19" rx="3"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/>',
+  park: '<path d="M3 19 9.5 8l4 6.5 2.5-3.5L21 19z"/><circle cx="17" cy="6" r="1.8"/>',
+};
+const KIND_WORDS = { phone: "Opt-in phone", road: "Public road camera", park: "National park camera" };
+const kindIcon = (kind, color = "currentColor", size = 14) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KIND_PATHS[kind] ?? KIND_PATHS.road}</svg>`;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const hbar = (t) => (Number(t) / 1e8).toFixed(2);
   const state = (c) => (c.status === "pruned" ? "pruned" : c.online ? "live" : "off");
@@ -56,10 +64,11 @@
         const s = state(c);
         const pin = document.createElement("button");
         pin.className = `globe-pin ${s}`;
+        pin.innerHTML = kindIcon(c.kind ?? "road", "#fff", 13);
         pin.setAttribute("aria-label", `${c.place}: ${words[s]}`);
         const qs = (c.questions ?? []).map((q) => `<li>${esc(q.label)}</li>`).join("");
         const popup = new maplibregl.Popup({ offset: 14, maxWidth: "280px" }).setHTML(
-          `<div class="globe-pop">${c.preview ? `<img src="${esc(c.preview)}" alt="Preview still of ${esc(c.place)}">` : ""}<b>${esc(c.place)}</b><span class="mono">${esc(c.name)}</span>` +
+          `<div class="globe-pop">${c.preview ? `<img src="${esc(c.preview)}" alt="Preview still of ${esc(c.place)}">` : ""}<b>${esc(c.place)}</b><span class="mono">${esc(c.name)}</span><span class="kind">${KIND_WORDS[c.kind ?? "road"]}${c.publisher ? ` · ${esc(c.publisher)}` : ""}</span>` +
           `<span class="st ${s}">${words[s]} · ${hbar(c.price)} HBAR to the camera</span><ul>${qs}</ul>` +
           (s === "live" ? `<a class="key" href="${askHref(c.label)}">Ask this camera</a>` : "") + `</div>`);
         markers[c.label] = new maplibregl.Marker({ element: pin }).setLngLat([c.lng, c.lat]).setPopup(popup).addTo(map);

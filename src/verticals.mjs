@@ -5,6 +5,30 @@ export const VERTICALS = {
     title: "Any place",
     questions: {}, // answers the open question only: what can you see right now?
   },
+  road: {
+    title: "Road or junction",
+    questions: {
+      traffic: {
+        label: "How is the traffic right now? Is anything blocked?",
+        prompt: "This frame is from a public traffic camera looking at a road or junction. Judge only from what is visible.",
+        fields: {
+          traffic: '"free", "slow" or "jammed"',
+          blocked: "boolean, is any lane or the road blocked (crash, roadworks, flooding, broken-down vehicle, police)",
+          vehicles_visible: "integer, vehicles in view",
+          notable: "string or null, anything unusual: an accident, roadworks, police, an event, flooding",
+        },
+      },
+      crowd: {
+        label: "How crowded is it right now?",
+        prompt: "This frame is from a public camera at a street or junction. Count people only; never describe them.",
+        fields: {
+          crowd: '"empty", "light", "busy" or "packed"',
+          people_count: "integer, people in view",
+          notable: "string or null, anything unusual such as a queue, a gathering or a closed pavement",
+        },
+      },
+    },
+  },
   "ev-charger": {
     title: "EV charger",
     questions: {

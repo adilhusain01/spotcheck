@@ -171,8 +171,10 @@ app.get("/api/cameras", async (req, res) => {
     res.json({
       parent: PARENT, router: config.router.accountId, topic: config.topicId, askPrice: config.askPrice.toString(),
       cameras: list.map((c) => ({ ...c, price: c.price.toString(), online: canAnswer(c.label),
-        preview: hasPreview(c.label) ? previewUrl(c.label) : c.preview ?? null,
+        preview: hasPreview(c.label) ? `${previewUrl(c.label)}?v=${Math.round(fs.statSync(previewFile(c.label)).mtimeMs)}` : c.preview ?? null,
         frames: !!localCameras()[c.label]?.frames,
+        publisher: localCameras()[c.label]?.public ?? null,
+        kind: !localCameras()[c.label]?.public ? "phone" : /Park Service/.test(localCameras()[c.label].public) ? "park" : "road",
         questions: Object.entries(questionsOf(c.vertical)).map(([id, q]) => ({ id, label: q.label })) })),
     });
   } catch (e) { fail(res, e); }
@@ -184,9 +186,11 @@ app.get("/api/preview/:file", (req, res) => {
   if (!/^[a-z0-9-]{1,40}$/.test(label) || !hasPreview(label)) return res.status(404).json({ error: "no preview for this camera yet" });
   res.set("cache-control", "public, max-age=300").type("jpg").send(fs.readFileSync(previewFile(label)));
 });
-// The camera's owner (operator) can retake the preview after moving the camera.
-app.post("/api/preview/:label/retake", async (req, res) => {
-  if (!isOperator(req)) return res.status(403).json({ error: "operator only" });
+// A camera's owner retakes the preview after moving it; the pairing code proves ownership.
+app.post("/api/preview/:label/retake", demoLimit, async (req, res) => {
+  const cam = localCameras()[req.params.label];
+  const owner = cam && typeof req.body?.pair === "string" && req.body.pair === cam.pair;
+  if (!owner && !isOperator(req)) return res.status(403).json({ error: "Wrong pairing code for this camera." });
   try { await capturePreview(req.params.label, { force: true }); res.json({ ok: true, preview: previewUrl(req.params.label) }); } catch (e) { fail(res, e); }
 });
 
