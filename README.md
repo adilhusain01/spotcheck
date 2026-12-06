@@ -80,7 +80,7 @@ The router is a real business on Hedera: it earns from askers, pays cameras, pay
 | Compute for the vision call | about 0.006 | metered per call at list price, $0.0003 at the testnet rate |
 | **Router keeps** | **about 0.024** | close to half of every sale |
 
-On 6 December 2026 the router had sold 30 answers, earned 1.61 HBAR, paid cameras 0.62 HBAR and used 0.006 HBAR of compute, for 0.98 HBAR profit. Its first outside buyer paid $0.02 in USDC through the h402 marketplace, where Spotcheck is listed as a merchant. Camera bonds are held, not counted as earnings, and the demo wallet's own payments are shown apart from outside agents.
+At 21:30 IST on 6 December 2026 the router had sold 35 answers, earned 2.04 HBAR, paid cameras 0.70 HBAR and used 0.02 HBAR of compute, for 1.32 HBAR profit (about $0.066 at the live rate). The dashboard shows every amount in dollars at the network's live HBAR/USD rate, with HBAR beside it. Its first outside buyer paid $0.02 in USDC through the h402 marketplace, where Spotcheck is listed as a merchant. Camera bonds are held, not counted as earnings, and the demo wallet's own payments are shown apart from outside agents.
 
 ### It pays for its own compute
 
@@ -153,7 +153,12 @@ USDC buyers: `POST https://spotcheck-api.adilhusain.dev/api/v1/ask` with `{"came
 
 ## Cameras
 
-**Phones.** A spare Android phone running the app in `android/` (Kotlin, CameraX) becomes a camera. Type the camera's name and pairing code once; it goes live whenever it opens and keeps answering with the screen off in a foreground service. The Earnings tab shows the Hedera account that gets paid and every payment on HashScan. `scripts/add-phones.mjs` adds new phone cameras: an account funded by the router, a bond, ENS records and a pairing code.
+**Phones.** A spare Android phone running the app in `android/` (Kotlin, CameraX) becomes a camera. Type the camera's name and pairing code once; it goes live whenever it opens and keeps answering with the screen off in a foreground service. "Update preview still" retakes the free preview when the phone is moved. The Earnings tab works like a small wallet:
+
+- the balance in dollars at the live rate, with HBAR underneath
+- an optional payout account, written to the camera's ENS record
+- **Withdraw**: a recipient field, an amount slider with 25/50/75% and Max, and a breakdown of balance, the 0.2 HBAR the camera keeps for logging its answers, the transfer fee and what is left. The send button stays disabled, with the reason shown, until the transfer can go through. The server checks the account, the amount and the balance again and allows one withdrawal per camera at a time. The first one, from the app on a phone: `0.0.11761575-1796572041-274468642`.
+- **History**: every transaction on the account, in and out (answers paid, logging fees, bond, withdrawals), each linked to HashScan. `scripts/add-phones.mjs` adds new phone cameras: an account funded by the router, a bond, ENS records and a pairing code.
 
 **Existing CCTV.** `scripts/cctv-bridge.mjs` runs on any computer on the recorder's network, reads one RTSP frame only when a paid question arrives, and connects out, so the site opens no ports. Cameras that upload timed snapshots by FTP need no computer at all; Spotcheck answers from the newest snapshot only if it is under two minutes old and signs its capture time as `frameAt`.
 
@@ -161,6 +166,12 @@ USDC buyers: `POST https://spotcheck-api.adilhusain.dev/api/v1/ask` with `{"came
 curl -O https://spotcheck.adilhusain.dev/cctv-bridge.mjs
 node cctv-bridge.mjs <label> <pairing code> "rtsp://admin:<device password>@192.168.1.64:554/Streaming/Channels/102"
 ```
+
+## Who pays
+
+- **Visitors on the website** ask from a demo wallet we fund (`0.0.11753321`), limited to one question per visitor every 15 seconds and 60 an hour. Its payments are kept out of the router's revenue.
+- **Agents** (MCP server, `ask.mjs`, or any x402 client) pay from their own Hedera account. They sign payments on their own machine; the server never sees their key.
+- **Either way** the router pays the camera's account, or the payout account its owner set, and the camera pays the small fee for logging its signed answer.
 
 ## Getting started
 
@@ -196,6 +207,6 @@ The dashboard is a Vite app in `dashboard/`. `npm run dev` there serves it local
 
 - Testnet only. On mainnet the same flow prices answers in real HBAR or USDC.
 - Spot checks need a code board in view of the camera; outdoor cameras would use a printed rotating code or a second camera.
-- Next: camera owners set their own prices on ENS, several routers compete for the same cameras, and askers stake on disputed answers.
+- Next: visitors pay from their own wallet (HashPack through WalletConnect) as well as the demo wallet, camera owners set their own prices on ENS, several routers compete for the same cameras, and askers stake on disputed answers.
 
 See `AI_USAGE.md` for how AI was used to build this.
