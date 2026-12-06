@@ -62,6 +62,8 @@ curl -O https://<website>/cctv-bridge.mjs
 node cctv-bridge.mjs <label> <pairing code> "rtsp://admin:<device password>@192.168.1.64:554/Streaming/Channels/102"
 ```
 
+Cameras that can upload timed snapshots by FTP (most Hikvision models can) need no computer at the site: point the camera at an upload-only FTP account on the server and set the camera's `source` to `dir:<upload folder>`. Spotcheck answers from the newest snapshot only if it is under two minutes old, and signs its capture time into the answer as `frameAt`.
+
 A recorder that is reachable from the server can be added directly instead, with a `source` field (RTSP or snapshot URL) on its entry in `data/cameras.json`.
 
 ## Getting started

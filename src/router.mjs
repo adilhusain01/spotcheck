@@ -63,7 +63,7 @@ export async function ask(label, qid, payer) {
   return {
     camera: cam.name, place: cam.place, question: qid,
     label: VERTICALS[cam.vertical]?.questions[qid]?.label,
-    answer: body.answer, frameHash: body.frameHash, signature: body.signature, at: body.at,
+    answer: body.answer, frameHash: body.frameHash, frameAt: body.frameAt, signature: body.signature, at: body.at,
     thumbnail: body.thumbnail,
     proof: {
       cameraAnswerHcs: body.hcs, routerSaleHcs: hcs,
@@ -86,7 +86,7 @@ export async function askAnything(question, payer) {
     const qid = offered.includes(p.question_id) ? p.question_id : offered[0];
     try {
       const { body, cameraPaymentTx } = await buyAnswer(cam, qid, payer);
-      return { camera: cam.name, place: cam.place, answer: body.answer, frameHash: body.frameHash, hcs: body.hcs, cameraPaymentTx, thumbnail: body.thumbnail };
+      return { camera: cam.name, place: cam.place, answer: body.answer, frameHash: body.frameHash, frameAt: body.frameAt, hcs: body.hcs, cameraPaymentTx, thumbnail: body.thumbnail };
     } catch (e) { return { camera: cam.name, place: cam.place, error: e.message }; }
   }));
   const bought = findings.filter((f) => !f.error);
