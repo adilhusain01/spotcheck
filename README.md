@@ -57,9 +57,19 @@ Every camera answers `describe` ("What can you see right now?") as well as its k
 
 A camera's owner can allow selling the frame itself (`spotcheck.frames` = `yes` on ENS). Add `frame=1` to `/api/ask` and the price rises by 0.01 HBAR before payment; the response then carries the JPEG, and its SHA-256 equals the `frameHash` the camera signed and logged, so the asker can check it is the picture the answer came from. `mcp.mjs` and `ask.mjs` run that check for you. A camera that does not sell frames is charged at the normal price and returns no picture.
 
+## Phone cameras
+
+The main way to add a camera is a spare Android phone running the app in `android/` (Kotlin, CameraX). Download the build from https://spotcheck.adilhusain.dev/spotcheck-camera.apk.
+
+- **Settings:** type the camera's name and pairing code once. The phone then goes live on its own whenever it opens.
+- **Camera:** a full-screen view of what the phone sees, a Live badge, and the last photo it sent with the number of paid questions answered.
+- **Earnings:** the Hedera account that gets paid, its balance and every payment, each opening on HashScan. Type any testnet account here and the router pays that account from then on; the server also writes it to the camera's `spotcheck.hedera` record on ENS.
+
+The phone holds one secure socket open to the server over Wi-Fi or mobile data, so nothing at the site needs an open port. It takes a photo only when someone has paid for an answer, scales it to 768 px and sends it. The camera runs in a foreground service, so it keeps answering with the screen off. If the phone is offline, the asker gets a 503 and is not charged.
+
 ## Existing CCTV cameras
 
-A camera does not have to be a phone. Most sites already have a recorder that speaks RTSP on the local network. `scripts/cctv-bridge.mjs` runs on any computer on that network, reads one frame from the recorder only when a paid question arrives, and connects out to the Spotcheck server, so the site router needs no open ports. The stream address and its password stay on that computer.
+A camera does not have to be a phone running the app. Most sites already have a recorder that speaks RTSP on the local network. `scripts/cctv-bridge.mjs` runs on any computer on that network, reads one frame from the recorder only when a paid question arrives, and connects out to the Spotcheck server, so the site router needs no open ports. The stream address and its password stay on that computer.
 
 It needs only Node 22 or newer and ffmpeg, so a spare laptop or an old Android phone in Termux will do:
 
@@ -87,7 +97,7 @@ node server.mjs
 
 Open `/` for the landing page, `/app` for the app, `/camera?label=<label>&pair=<code from data/cameras.json>` on a phone (HTTPS needed for the camera), and `/board` on the operator's screen.
 
-Ask from any MCP client (Claude, Cursor and others). The server runs on your machine over stdio, so your key stays there; it offers `list_cameras` (free), `ask_camera` and `ask_anything`:
+Ask from any MCP client. The server runs on your machine over stdio, so your key stays there; it offers `list_cameras` (free), `ask_camera` and `ask_anything`:
 
 ```sh
 curl -O https://<website>/mcp.mjs
