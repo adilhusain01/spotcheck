@@ -101,3 +101,16 @@ h3 { font: 600 21px/1.2 var(--display); letter-spacing: -.01em; margin: 0 0 6px;
 .foot-grid { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: center; }
 .foot p { margin: 0; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+
+/* In plain words: the whole idea in three lines, then what it is built on. */
+.plain-steps { list-style: none; margin: 40px 0 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.plain-steps li { border: 1.5px solid var(--ink); border-radius: 12px; padding: 24px; display: grid; gap: 10px; align-content: start; }
+.plain-steps .n { font: 700 56px/.9 var(--display); color: var(--signal); letter-spacing: -.03em; }
+.plain-steps h3 { font: 700 clamp(22px, 2.4vw, 28px)/1.1 var(--display); letter-spacing: -.02em; margin: 0; }
+.plain-steps p { margin: 0; color: var(--soft-ink); }
+.built-title { font: 600 13px var(--mono); text-transform: none; color: var(--muted); margin: 48px 0 14px; }
+.built { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.built li { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: center; padding: 16px; border-radius: 10px; background: rgb(22 27 30 / .04); }
+.built b { display: block; font: 700 18px/1.2 var(--display); }
+.built span:not(.wordmark) { display: block; font-size: 14px; color: var(--soft-ink); margin-top: 2px; }
+.built .wordmark { width: 40px; height: 40px; border-radius: 8px; background: var(--ink); color: var(--paper); display: grid; place-items: center; font: 700 12px var(--mono); }

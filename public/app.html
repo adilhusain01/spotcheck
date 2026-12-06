@@ -7,6 +7,8 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="/globe.css">
 <script src="/config.js"></script>
 </head>
 <body>
@@ -21,6 +23,11 @@
   </header>
 
   <section class="stats" id="stats"></section>
+
+  <section class="panel" aria-labelledby="globe-title" style="margin-bottom:16px">
+    <h2 id="globe-title">Pick a camera on the globe</h2>
+    <div class="globe" id="globe-el" style="height:min(60svh,460px);margin-top:10px"><span class="globe-hint">Drag to spin · scroll to zoom · click a camera</span></div>
+  </section>
 
   <div class="grid">
     <section class="panel stack">
@@ -57,6 +64,9 @@
     </section>
   </div>
 </div>
+<script src="/vendor/maplibre/maplibre-gl.js"></script>
+<script src="/globe.js"></script>
+<script>mountGlobe(document.getElementById("globe-el"), { askHref: (label) => "#" + encodeURIComponent(label) });</script>
 <script src="/app.js" type="module"></script>
 </body>
 </html>

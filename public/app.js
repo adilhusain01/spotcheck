@@ -45,6 +45,13 @@ async function frameMatches(dataUrl, frameHash) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("") === frameHash;
 }
 $("camera").addEventListener("change", fillQuestions);
+// "Ask this camera" on the globe sets the hash: choose that camera and bring the question form into view.
+addEventListener("hashchange", () => {
+  const label = decodeURIComponent(location.hash.slice(1));
+  if (![...$("camera").options].some((o) => o.value === label)) return;
+  $("camera").value = label; fillQuestions();
+  $("ask").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+});
 
 function renderAnswer(r) {
   if (r.error) return `<div class="result err">${esc(r.error)}</div>`;

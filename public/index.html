@@ -18,6 +18,8 @@
 <link rel="preload" href="/hero-ev.jpg" as="image">
 <link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/landing.css">
+<link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="/globe.css">
 <script src="/config.js"></script>
 </head>
 <body class="grain">
@@ -27,6 +29,7 @@
     <a class="mark" href="/" aria-label="Spotcheck home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="3.2"/></svg>Spotcheck</a>
     <div class="bar-links">
       <a href="#how">How it works</a>
+      <a href="/map">Map</a>
       <a href="#agents">For agents</a>
       <a href="#cameras">Add a camera</a>
       <a class="key lamp" href="/app">Open the app</a>
@@ -88,6 +91,33 @@
         <button class="pause" id="pause" aria-label="Pause the example" aria-pressed="false"><svg viewBox="0 0 12 12" aria-hidden="true"><rect class="p1" x="2" y="2" width="3" height="8"/><rect class="p2" x="7" y="2" width="3" height="8"/></svg></button>
       </div>
     </div>
+  </div>
+</section>
+
+<section class="sec plain" aria-labelledby="plain-title">
+  <div class="frame">
+    <h2 id="plain-title">In plain words.</h2>
+    <ol class="plain-steps">
+      <li><span class="n">1</span><h3>An AI agent has a question about a real place.</h3><p>"Is the EV charger at Connaught Place free right now?"</p></li>
+      <li><span class="n">2</span><h3>It pays a phone camera there a few cents.</h3><p>The camera is a spare Android phone. Its owner gets paid for every answer.</p></li>
+      <li><span class="n">3</span><h3>The phone takes one photo and answers, with proof.</h3><p>The answer is signed and logged on Hedera. A camera caught lying is dropped.</p></li>
+    </ol>
+    <h3 class="built-title">Built on</h3>
+    <ul class="built">
+      <li><img src="/logos/hedera.svg" alt="" width="40" height="40"><div><b>Hedera</b><span>Every payment and every answer, on a public ledger</span></div></li>
+      <li><img src="/logos/ens.svg" alt="" width="40" height="40"><div><b>ENS</b><span>Each camera has a name agents can look up: phone-1.spotcheck.eth</span></div></li>
+      <li><span class="wordmark" aria-hidden="true">x402</span><div><b>x402</b><span>Pay per answer over plain HTTP, no account or subscription</span></div></li>
+      <li><img src="/logos/android.svg" alt="" width="40" height="40"><div><b>Android</b><span>Any spare phone becomes a paid camera</span></div></li>
+      <li><span class="wordmark" aria-hidden="true">h402</span><div><b>h402 marketplace</b><span>Listed for agents that pay in USDC</span></div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="globe" aria-labelledby="globe-title">
+  <div class="frame">
+    <h2 id="globe-title">Pick a place on the globe.</h2>
+    <p class="sub">Every camera on spotcheck.eth, read live from ENS. Drag to spin, zoom in, and click a green camera to ask it. <a href="/map">Open the full map</a></p>
+    <div class="globe" id="globe-el" style="height:min(70svh,560px);margin-top:28px"><span class="globe-hint">Drag to spin · Ctrl or two fingers to zoom</span></div>
   </div>
 </section>
 
@@ -206,5 +236,8 @@ HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=&lt;testnet key&gt; node ask.mjs ev-cp-1 desc
 </footer>
 
 <script src="/landing.js"></script>
+<script src="/vendor/maplibre/maplibre-gl.js"></script>
+<script src="/globe.js"></script>
+<script>mountGlobe(document.getElementById("globe-el"), { cooperative: true });</script>
 </body>
 </html>

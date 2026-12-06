@@ -1,0 +1,14 @@
+/* Camera pins and popups on the globe, on the shared tokens. */
+.globe { position: relative; border-radius: 12px; overflow: hidden; background: #eef0ec; border: 1.5px solid var(--ink); }
+.globe-pin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--ink); background: #a9b3b8; padding: 0; cursor: pointer; box-shadow: 0 0 0 3px rgb(238 240 236 / .9); }
+.globe-pin.live { background: #2f9e5b; }
+.globe-pin.pruned { background: var(--signal); }
+.globe-pin:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+.maplibregl-popup-content { border-radius: 10px; padding: 14px 16px; font: 14px/1.4 var(--body); color: var(--ink); }
+.globe-pop b { display: block; font: 700 17px/1.2 var(--display); }
+.globe-pop .mono { display: block; font: 400 12px var(--mono); color: var(--muted); margin-top: 4px; }
+.globe-pop .st { display: block; margin-top: 8px; font-size: 13px; color: var(--soft-ink); }
+.globe-pop .st.live { color: #2f7d4f; }
+.globe-pop ul { margin: 8px 0 0; padding-left: 18px; color: var(--soft-ink); font-size: 13px; }
+.globe-pop .key { display: inline-block; margin-top: 12px; background: var(--ink); color: var(--paper); padding: 8px 12px; border-radius: 6px; text-decoration: none; font-weight: 600; }
+.globe-hint { position: absolute; left: 12px; bottom: 12px; z-index: 2; background: rgb(22 27 30 / .85); color: var(--paper); font: 500 12px var(--mono); padding: 6px 10px; border-radius: 6px; pointer-events: none; }

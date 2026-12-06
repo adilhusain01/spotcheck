@@ -8,7 +8,8 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="/globe.css">
 <script src="/config.js"></script>
 <style>
   body { min-height: 100svh; display: flex; flex-direction: column; }
@@ -24,10 +25,6 @@
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: #a9b3b8; }
   .dot.live { background: #2f9e5b; } .dot.pruned { background: var(--signal); }
   #map { min-height: 420px; background: #e4e7e2; }
-  #map .leaflet-tile-pane { filter: grayscale(.85) contrast(.95) brightness(1.04); }
-  .leaflet-popup-content { font: 14px/1.4 var(--body); margin: 12px 14px; }
-  .leaflet-popup-content b { font-weight: 600; }
-  .leaflet-popup-content a.key { display: inline-block; margin-top: 8px; background: var(--ink); color: var(--paper); padding: 6px 10px; border-radius: 6px; text-decoration: none; }
   @media (max-width: 760px) { .maplayout { grid-template-columns: 1fr; grid-template-rows: 55svh auto; } #map { order: -1; } .side { border-right: 0; } }
 </style>
 </head>
@@ -35,13 +32,14 @@
 <header class="appbar"><div class="in"><a class="mark" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="3.2"/></svg>Spotcheck</a><nav aria-label="App"><a href="/app">Ask a camera</a><a href="/SKILL.md">For agents</a><a href="/#cameras">Add a camera</a></nav></div></header>
 <main class="maplayout">
   <aside class="side">
-    <h1>Every camera, live.</h1>
-    <p>Read straight from ENS: each camera is a name under <span class="mono">spotcheck.eth</span> with its place, price and Hedera account. Green means it can answer right now.</p>
+    <h1>Every camera, on the globe.</h1>
+    <p>Read straight from ENS: each camera is a name under <span class="mono">spotcheck.eth</span> with its place, price and Hedera account. Drag the globe, zoom in, and click a green camera to ask it.</p>
     <div id="list" aria-live="polite">Loading cameras...</div>
   </aside>
   <div id="map" role="region" aria-label="Map of cameras"></div>
 </main>
-<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/vendor/maplibre/maplibre-gl.js"></script>
+<script src="/globe.js"></script>
 <script src="/map.js"></script>
 </body>
 </html>
