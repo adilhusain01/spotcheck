@@ -75,3 +75,5 @@ body { background: #0b0f11; }
 .sc-still-link:hover img { filter: brightness(1.06); }
 .sc-still-link .sc-still-tag { background: color-mix(in oklab, #ea6a1c 88%, black); }
 .sc-hbar { font-size: .78em; font-weight: 400; opacity: .6; margin-left: 4px; }
+/* Pins are the camera's face only: no frame, no glow. Offline faces are greyed. */
+.sc-pin, .sc-pin.live, .sc-pin.pruned { border: 0; background: transparent; box-shadow: none; border-radius: 9px; }

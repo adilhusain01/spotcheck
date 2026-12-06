@@ -7,7 +7,7 @@ import { WebSocketServer } from "ws";
 import { config } from "./config.mjs";
 import { PARENT, writeRecords } from "./ens.mjs";
 import { emit } from "./events.mjs";
-import { logToHcs, sha256, signAnswer } from "./hedera.mjs";
+import { logToHcs, sendHbar, sha256, signAnswer } from "./hedera.mjs";
 import { questionFor } from "./verticals.mjs";
 import { lookAt } from "./vision.mjs";
 
@@ -29,6 +29,21 @@ function setPayout(label, payTo) {
   writeRecords(`${label}.${PARENT}`, { "spotcheck.hedera": payTo })
     .then((ensTx) => emit("ens-updated", { camera: label, payTo, ensTx }))
     .catch((e) => emit("error", { camera: label, message: `ENS payout record: ${e.message}` }));
+}
+
+// The owner moves a camera's earnings out of its own account from the phone app. The paired socket is the
+// authorisation; the camera keeps a small reserve because it pays the fee for logging each signed answer.
+const RESERVE = 20_000_000n;
+async function withdraw(label, to) {
+  const acct = cameraAccount(label);
+  if (!acct) throw new Error("This camera has no account of its own.");
+  if (!HEDERA_ID.test(to ?? "") || to === acct.accountId) throw new Error("Enter a Hedera account like 0.0.1234567.");
+  const r = await fetch(`https://testnet.mirrornode.hedera.com/api/v1/balances?account.id=${acct.accountId}`).then((x) => x.json());
+  const amount = BigInt(r.balances?.[0]?.balance ?? 0) - RESERVE;
+  if (amount <= 0n) throw new Error("Nothing to withdraw yet. The camera keeps 0.2 HBAR to pay for logging its answers.");
+  const tx = await sendHbar(acct, to, amount, `Spotcheck withdrawal ${label}`);
+  emit("withdrawal", { camera: label, to, tinybars: amount.toString(), tx });
+  return { tinybars: amount.toString(), to, tx };
 }
 
 const phones = new Map(); // label -> websocket
@@ -54,6 +69,10 @@ export function attachPhoneHub(server) {
         capturePreview(label, { force: true })
           .then(() => ws.send(JSON.stringify({ type: "preview", ok: true })))
           .catch((e) => ws.send(JSON.stringify({ type: "preview", ok: false, error: e.message })));
+      } else if (msg.type === "withdraw" && label) {
+        withdraw(label, msg.to)
+          .then((r) => ws.send(JSON.stringify({ type: "withdrawn", ok: true, ...r })))
+          .catch((e) => ws.send(JSON.stringify({ type: "withdrawn", ok: false, error: e.message })));
       } else if (msg.type === "frame" && pending.has(msg.id)) {
         pending.get(msg.id)(msg.jpeg);
         pending.delete(msg.id);

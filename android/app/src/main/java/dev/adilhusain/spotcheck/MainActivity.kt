@@ -94,6 +94,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var lastPhoto: ImageView
     private lateinit var activity: TextView
     private lateinit var startKey: Button
+    private lateinit var retakeKey: Button
+    private lateinit var withdrawInput: EditText
     // Earnings tab
     private lateinit var balance: TextView
     private lateinit var accountLine: TextView
@@ -252,12 +254,24 @@ class MainActivity : ComponentActivity() {
             setOnClickListener { toggle() }
         }
         panel.addView(startKey, LinearLayout.LayoutParams(-1, px(48)).apply { topMargin = px(12) })
+        retakeKey = Button(this).apply {
+            text = "Update preview still"; isAllCaps = false; textSize = 14f; stateListAnimator = null; setTextColor(paper)
+            background = GradientDrawable().apply { cornerRadius = 8 * dp; setStroke((1 * dp).toInt(), Color.parseColor("#55606A")) }
+            setOnClickListener {
+                CameraService.send(this@MainActivity, JSONObject().put("type", "retake").toString())
+                toast("Taking a new preview still…")
+            }
+        }
+        panel.addView(retakeKey, LinearLayout.LayoutParams(-1, px(44)).apply { topMargin = px(8) })
         frame.addView(panel, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(px(12), 0, px(12), px(12)) })
         return frame
     }
 
     private fun renderCamera() {
+        Hub.note?.let { toast(it); Hub.note = null; refreshEarnings() }
         val running = Hub.state != Hub.State.OFF
+        retakeKey.isEnabled = Hub.state == Hub.State.LIVE
+        retakeKey.alpha = if (retakeKey.isEnabled) 1f else 0.45f
         val (text, dot, bg) = when (Hub.state) {
             Hub.State.LIVE -> Triple("Live · ${prefs.getString("label", "")}", Color.parseColor("#5FD38D"), Color.argb(220, 22, 27, 30))
             Hub.State.CONNECTING -> Triple("Connecting", Color.parseColor("#F0B252"), Color.argb(220, 22, 27, 30))
@@ -303,7 +317,13 @@ class MainActivity : ComponentActivity() {
         addView(small("Leave it empty and payments go to the camera's own account. Get a testnet account at portal.hedera.com.", faint, 6))
         addView(key("Save account") { savePayTo() }, LinearLayout.LayoutParams(-1, px(48)).apply { topMargin = px(12) })
 
-        addView(small("Payments received", soft, 24))
+        addView(small("Withdraw", soft, 24))
+        addView(small("Send what this camera has earned to any Hedera account. It keeps 0.2 HBAR for its logging fees.", faint, 4))
+        withdrawInput = input("Send to 0.0.1234567").apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI }
+        addView(withdrawInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(6) })
+        addView(key("Withdraw earnings", solid = false) { withdraw() }, LinearLayout.LayoutParams(-1, px(48)).apply { topMargin = px(10) })
+
+        addView(small("History", soft, 24))
         payments = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
         addView(payments)
     }
@@ -365,54 +385,93 @@ class MainActivity : ComponentActivity() {
 
     private fun reconnect() = CameraService.reconnect(this)
 
+    private fun withdraw() {
+        val to = withdrawInput.text.toString().trim()
+        if (!hederaId.matches(to)) return toast("Enter a Hedera account like 0.0.1234567.")
+        hideKeyboard()
+        CameraService.send(this, JSONObject().put("type", "withdraw").put("to", to).toString())
+        toast("Sending your earnings to $to…")
+    }
+
     // The account that is actually paid: the one typed in, or the camera's own as the server reported it.
     private fun paidAccount(): String? = prefs.getString("payTo", "")?.takeIf { hederaId.matches(it) } ?: Hub.payTo
 
+    private var usdPerHbar = 0.05 // replaced by the network's live rate
+    private fun dollars(tinybars: Long): String {
+        val u = Math.abs(tinybars) / 1e8 * usdPerHbar
+        return "$" + if (u >= 1) "%.2f".format(u) else if (u >= 0.01) "%.3f".format(u) else "%.4f".format(u)
+    }
+
+    // History: every transaction on the account, in and out, newest first, each linked to HashScan.
     private fun refreshEarnings() {
         val id = paidAccount()
         if (id == null) {
             balance.text = "–"; accountLine.text = "Start the camera to see where payments go."; return
         }
-        accountLine.text = if (id == prefs.getString("payTo", "")) id else "$id · the camera's own account"
-        get("$mirror/balances?account.id=$id") { body ->
-            val list = body.optJSONArray("balances") ?: return@get
-            if (list.length() > 0) balance.text = "%.2f HBAR".format(list.getJSONObject(0).getLong("balance") / 1e8)
-        }
-        get("$mirror/transactions?account.id=$id&transactiontype=CRYPTOTRANSFER&result=success&order=desc&limit=25") { body ->
-            val txs = body.optJSONArray("transactions") ?: return@get
-            payments.removeAllViews()
-            var shown = 0
-            for (i in 0 until txs.length()) {
-                val tx = txs.getJSONObject(i)
-                val transfers = tx.getJSONArray("transfers")
-                // The sender is whoever paid the most; a smaller debit is just the network fee.
-                var amount = 0L; var from = ""; var sent = 0L
-                for (j in 0 until transfers.length()) {
-                    val t = transfers.getJSONObject(j)
-                    val acct = t.getString("account"); val amt = t.getLong("amount")
-                    if (acct == id) amount += amt
-                    else if (amt < sent) { sent = amt; from = acct }
+        val whose = if (id == prefs.getString("payTo", "")) id else "$id · the camera's own account"
+        get("$mirror/network/exchangerate") { body ->
+            body.optJSONObject("current_rate")?.let { usdPerHbar = it.getDouble("cent_equivalent") / it.getDouble("hbar_equivalent") / 100 }
+            get("$mirror/balances?account.id=$id") { b ->
+                val list = b.optJSONArray("balances") ?: return@get
+                if (list.length() > 0) {
+                    val tiny = list.getJSONObject(0).getLong("balance")
+                    balance.text = dollars(tiny)
+                    accountLine.text = "%.4f HBAR · %s".format(tiny / 1e8, whose)
                 }
-                if (amount <= 0) continue
-                payments.addView(paymentRow(amount, from, tx.getString("consensus_timestamp"), tx.getString("transaction_id")))
-                if (++shown == 12) break
             }
-            if (shown == 0) payments.addView(small("No payments yet.", faint, 8))
+            get("$mirror/transactions?account.id=$id&result=success&order=desc&limit=40") { b -> showHistory(id, b) }
         }
     }
 
-    private fun paymentRow(amount: Long, from: String, at: String, txId: String): View {
+    private fun showHistory(id: String, body: JSONObject) {
+        val txs = body.optJSONArray("transactions") ?: return
+        payments.removeAllViews()
+        var shown = 0
+        for (i in 0 until txs.length()) {
+            val tx = txs.getJSONObject(i)
+            val transfers = tx.getJSONArray("transfers")
+            var amount = 0L; var other = ""; var otherAmt = 0L
+            for (j in 0 until transfers.length()) {
+                val t = transfers.getJSONObject(j)
+                val acct = t.getString("account"); val amt = t.getLong("amount")
+                if (acct == id) amount += amt
+                // The counterparty is whoever moved the most the other way; small entries are network fees.
+                else if ((amount >= 0 && amt < otherAmt) || (amount < 0 && amt > otherAmt)) { otherAmt = amt; other = acct }
+            }
+            if (amount == 0L) continue
+            val memo = String(android.util.Base64.decode(tx.optString("memo_base64", ""), android.util.Base64.DEFAULT))
+            val title = when {
+                tx.getString("name") == "CONSENSUSSUBMITMESSAGE" -> "Logged a signed answer on Hedera"
+                tx.getString("name") == "CRYPTOCREATEACCOUNT" -> "Camera account opened"
+                memo.startsWith("Spotcheck withdrawal") -> "Withdrawn to $other"
+                memo.startsWith("Spotcheck bond") -> "Honesty bond posted"
+                memo.startsWith("Spotcheck refund") -> "Bond refunded to askers"
+                amount > 0 && other == router -> "Paid for an answer"
+                amount > 0 -> "Received from $other"
+                else -> "Sent to $other"
+            }
+            payments.addView(paymentRow(amount, title, tx.getString("consensus_timestamp"), tx.getString("transaction_id")))
+            if (++shown == 30) break
+        }
+        if (shown == 0) payments.addView(small("Nothing yet. Each paid answer shows up here.", faint, 8))
+    }
+
+    private fun paymentRow(amount: Long, title: String, at: String, txId: String): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(12), 0, px(12))
             setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://hashscan.io/testnet/transaction/$txId"))) }
         }
         val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        left.addView(TextView(this).apply { text = if (from == router) "Spotcheck router" else "from $from"; textSize = 14f; setTextColor(ink) })
+        left.addView(TextView(this).apply { text = title; textSize = 14f; setTextColor(ink) })
         left.addView(small(SimpleDateFormat("d MMM, HH:mm", Locale.getDefault()).format(Date((at.substringBefore('.').toLong()) * 1000)), faint, 2))
         row.addView(left, LinearLayout.LayoutParams(0, -2, 1f))
-        row.addView(TextView(this).apply {
-            text = "+%.2f HBAR".format(amount / 1e8); textSize = 15f; setTextColor(ok); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
+        right.addView(TextView(this).apply {
+            text = (if (amount > 0) "+" else "−") + dollars(amount); textSize = 15f
+            setTextColor(if (amount > 0) ok else ink); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); gravity = Gravity.END
         })
+        right.addView(small("%s%.4f HBAR".format(if (amount > 0) "+" else "−", Math.abs(amount) / 1e8), faint, 2).apply { gravity = Gravity.END })
+        row.addView(right)
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(View(this@MainActivity).apply { setBackgroundColor(line) }, LinearLayout.LayoutParams(-1, px(1)))
