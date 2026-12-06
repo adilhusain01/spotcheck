@@ -13,7 +13,8 @@ async function loadCameras(fresh = false) {
   const active = catalogue.cameras.filter((c) => c.status === "active");
   const current = $("camera").value;
   $("camera").innerHTML = active.map((c) => `<option value="${esc(c.label)}">${esc(c.place)}${c.online ? "" : " (offline)"}</option>`).join("");
-  if (active.some((c) => c.label === current)) $("camera").value = current;
+  const wanted = current || decodeURIComponent(location.hash.slice(1)); // the map links here as /app#<label>
+  if (active.some((c) => c.label === wanted)) $("camera").value = wanted;
   fillQuestions();
   $("cams").innerHTML = catalogue.cameras.map((c) => `
     <div class="cam ${c.status !== "active" ? "pruned" : ""}">
