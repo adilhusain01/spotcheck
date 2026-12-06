@@ -2,6 +2,7 @@
 // A phone page holds the live camera and sends one fresh frame per paid question.
 import { execFile } from "node:child_process";
 import fs from "node:fs";
+import path from "node:path";
 import { WebSocketServer } from "ws";
 import { config } from "./config.mjs";
 import { emit } from "./events.mjs";
@@ -48,7 +49,28 @@ export const isOnline = (label) => phones.has(label);
 
 // Existing CCTV: pull one frame from the recorder's RTSP stream or an HTTP snapshot URL.
 // The stream address stays in data/cameras.json on the server and is never published.
-function grabCctvFrame(source) {
+// A camera that pushes timed snapshots by FTP: source "dir:<upload folder>". The newest JPEG is used,
+// and only if it is fresh; its capture time goes into the signed answer.
+const MAX_SNAPSHOT_AGE_MS = 120_000;
+const frameTimes = new Map();
+function newestJpeg(dir) {
+  let best = null;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true, recursive: true })) {
+    if (!entry.isFile() || !/\.jpe?g$/i.test(entry.name)) continue;
+    const file = path.join(entry.parentPath ?? entry.path, entry.name);
+    const { mtimeMs, size } = fs.statSync(file);
+    if (size > 0 && (!best || mtimeMs > best.mtimeMs)) best = { file, mtimeMs };
+  }
+  return best;
+}
+
+function grabCctvFrame(source, label) {
+  if (source.startsWith("dir:")) {
+    const best = newestJpeg(source.slice(4));
+    if (!best || Date.now() - best.mtimeMs > MAX_SNAPSHOT_AGE_MS) throw new Error("no fresh snapshot from this camera");
+    frameTimes.set(label, new Date(best.mtimeMs).toISOString());
+    return Promise.resolve(fs.readFileSync(best.file).toString("base64"));
+  }
   if (/^https?:/.test(source)) {
     return fetch(source, { signal: AbortSignal.timeout(10_000) }).then(async (r) => {
       if (!r.ok) throw new Error(`snapshot answered ${r.status}`);
@@ -66,7 +88,7 @@ export const isCctv = (label) => !!localCameras()[label]?.source;
 
 function grabFrame(label) {
   const source = localCameras()[label]?.source;
-  if (source) return grabCctvFrame(source);
+  if (source) return grabCctvFrame(source, label);
   const ws = phones.get(label);
   if (!ws) throw new Error(`camera ${label} is offline`);
   const id = Math.random().toString(36).slice(2);
@@ -105,7 +127,8 @@ export async function answer(label, vertical, qid, payer) {
     result = await lookAt(jpeg, question);
     thumbnail = `data:image/jpeg;base64,${jpeg}`;
   }
-  const payload = { camera: `${label}`, question: qid, answer: result, frameHash, at: new Date().toISOString() };
+  const payload = { camera: `${label}`, question: qid, answer: result, frameHash, frameAt: frameTimes.get(label) ?? null, at: new Date().toISOString() };
+  frameTimes.delete(label);
   const signature = signAnswer(acct, payload);
   const hcs = await logToHcs(acct, { kind: "answer", ...payload, payer, signature: signature.slice(0, 32) });
   emit("answer", { camera: label, question: qid, answer: result, frameHash, payer, hcs });
