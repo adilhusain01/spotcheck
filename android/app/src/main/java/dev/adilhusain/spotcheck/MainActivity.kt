@@ -21,6 +21,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.SeekBar
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -96,6 +97,13 @@ class MainActivity : ComponentActivity() {
     private lateinit var startKey: Button
     private lateinit var retakeKey: Button
     private lateinit var withdrawInput: EditText
+    private lateinit var amountText: TextView
+    private lateinit var amountSlider: SeekBar
+    private lateinit var calc: LinearLayout
+    private lateinit var withdrawKey: Button
+    private lateinit var withdrawHint: TextView
+    private var camBalance = -1L // the camera's own account, in tinybars; -1 until read
+    private var chosen = 0L
     // Earnings tab
     private lateinit var balance: TextView
     private lateinit var accountLine: TextView
@@ -268,8 +276,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun renderCamera() {
-        Hub.note?.let { toast(it); Hub.note = null; refreshEarnings() }
+        Hub.note?.let { toast(it); if (it.startsWith("Sent ")) { chosen = 0; amountSlider.progress = 0 }; Hub.note = null; refreshEarnings() }
         val running = Hub.state != Hub.State.OFF
+        updateWithdraw()
         retakeKey.isEnabled = Hub.state == Hub.State.LIVE
         retakeKey.alpha = if (retakeKey.isEnabled) 1f else 0.45f
         val (text, dot, bg) = when (Hub.state) {
@@ -318,10 +327,47 @@ class MainActivity : ComponentActivity() {
         addView(key("Save account") { savePayTo() }, LinearLayout.LayoutParams(-1, px(48)).apply { topMargin = px(12) })
 
         addView(small("Withdraw", soft, 24))
-        addView(small("Send what this camera has earned to any Hedera account. It keeps 0.2 HBAR for its logging fees.", faint, 4))
-        withdrawInput = input("Send to 0.0.1234567").apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI }
-        addView(withdrawInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(6) })
-        addView(key("Withdraw earnings", solid = false) { withdraw() }, LinearLayout.LayoutParams(-1, px(48)).apply { topMargin = px(10) })
+        val wcard = LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(px(16), px(14), px(16), px(16)); background = rounded(card, 10, line)
+        }
+        wcard.addView(small("Recipient account"))
+        withdrawInput = input("0.0.1234567").apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun afterTextChanged(e: android.text.Editable?) = updateWithdraw()
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            })
+        }
+        wcard.addView(withdrawInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(6) })
+        wcard.addView(small("Amount", soft, 14))
+        amountText = TextView(this@MainActivity).apply { textSize = 26f; setTextColor(ink); typeface = Typeface.create("sans-serif", Typeface.BOLD) }
+        wcard.addView(amountText)
+        amountSlider = SeekBar(this@MainActivity).apply {
+            max = 1000
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, p: Int, fromUser: Boolean) { if (fromUser) pickShare(p) }
+                override fun onStartTrackingTouch(bar: SeekBar) {}
+                override fun onStopTrackingTouch(bar: SeekBar) {}
+            })
+        }
+        wcard.addView(amountSlider, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(6) })
+        val chips = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL }
+        for ((label, share) in listOf("25%" to 250, "50%" to 500, "75%" to 750, "Max" to 1000)) {
+            chips.addView(TextView(this@MainActivity).apply {
+                text = label; textSize = 13f; setTextColor(ink); gravity = Gravity.CENTER
+                background = rounded(paper, 6, line); setPadding(0, px(8), 0, px(8))
+                setOnClickListener { pickShare(share) }
+            }, LinearLayout.LayoutParams(0, -2, 1f).apply { if (share != 250) marginStart = px(8) })
+        }
+        wcard.addView(chips, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(8) })
+        calc = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
+        wcard.addView(calc, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(14) })
+        withdrawKey = key("Withdraw") { withdraw() }
+        wcard.addView(withdrawKey, LinearLayout.LayoutParams(-1, px(48)).apply { topMargin = px(14) })
+        withdrawHint = small("", faint, 8)
+        wcard.addView(withdrawHint)
+        addView(wcard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(6) })
 
         addView(small("History", soft, 24))
         payments = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
@@ -385,12 +431,67 @@ class MainActivity : ComponentActivity() {
 
     private fun reconnect() = CameraService.reconnect(this)
 
+    // What can leave the camera's account: its balance, less what it keeps for logging fees and this transfer's fee.
+    private fun available() = if (camBalance < 0) 0L else maxOf(0L, camBalance - Hub.reserve - Hub.fee)
+
+    private fun pickShare(share: Int) {
+        val avail = available()
+        // Round down to 0.0001 HBAR so the amount never creeps over what is there; Max sends exactly all of it.
+        chosen = if (share >= 1000) avail else (avail * share / 1000) / 10_000 * 10_000
+        amountSlider.progress = share
+        updateWithdraw()
+    }
+
+    private fun hb(t: Long) = "%.4f".format(t / 1e8)
+
+    private fun calcRow(label: String, value: String, strong: Boolean = false) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL; setPadding(0, px(3), 0, px(3))
+        addView(TextView(this@MainActivity).apply { text = label; textSize = 13f; setTextColor(if (strong) ink else soft) }, LinearLayout.LayoutParams(0, -2, 1f))
+        addView(TextView(this@MainActivity).apply {
+            text = value; textSize = 13f; setTextColor(ink); typeface = if (strong) Typeface.create("sans-serif-medium", Typeface.NORMAL) else Typeface.MONOSPACE
+        })
+    }
+
+    // Recomputes the calculator and decides whether the send button may be pressed, and if not, says why.
+    private fun updateWithdraw() {
+        if (!::withdrawKey.isInitialized) return
+        val avail = available()
+        if (chosen > avail) chosen = avail
+        amountText.text = "${hb(chosen)} HBAR  ·  ${dollars(chosen)}"
+        amountSlider.isEnabled = avail > 0 && !Hub.withdrawing
+        calc.removeAllViews()
+        if (camBalance >= 0) {
+            calc.addView(calcRow("Camera balance", "${hb(camBalance)} HBAR"))
+            calc.addView(calcRow("Kept for logging fees", "−${hb(Hub.reserve)}"))
+            calc.addView(calcRow("Network fee for this transfer", "−${hb(Hub.fee)}"))
+            calc.addView(calcRow("Available to send", "${hb(avail)} HBAR · ${dollars(avail)}", true))
+            calc.addView(calcRow("Camera keeps after", "${hb(camBalance - chosen)} HBAR"))
+        }
+        val to = withdrawInput.text.toString().trim()
+        val reason = when {
+            Hub.withdrawing -> "Sending… the balance updates when Hedera confirms."
+            Hub.account == null -> "Start the camera to withdraw from its account."
+            camBalance < 0 -> "Reading the balance…"
+            avail <= 0 -> "Nothing to withdraw yet. The camera keeps ${hb(Hub.reserve)} HBAR for its logging fees."
+            to.isEmpty() -> "Enter the account to send to."
+            !hederaId.matches(to) -> "That is not a Hedera account. It looks like 0.0.1234567."
+            to == Hub.account -> "That is the camera's own account. Send to a different one."
+            chosen <= 0 -> "Move the slider or pick an amount."
+            else -> null
+        }
+        withdrawKey.isEnabled = reason == null
+        withdrawKey.alpha = if (reason == null) 1f else 0.4f
+        withdrawKey.text = if (Hub.withdrawing) "Sending…" else if (chosen > 0) "Send ${hb(chosen)} HBAR (${dollars(chosen)})" else "Withdraw"
+        withdrawHint.text = reason ?: "Goes to $to on Hedera testnet. Transfers can't be undone, so check the account."
+    }
+
     private fun withdraw() {
         val to = withdrawInput.text.toString().trim()
-        if (!hederaId.matches(to)) return toast("Enter a Hedera account like 0.0.1234567.")
+        if (!hederaId.matches(to) || to == Hub.account || chosen <= 0 || chosen > available() || Hub.withdrawing) return updateWithdraw()
         hideKeyboard()
-        CameraService.send(this, JSONObject().put("type", "withdraw").put("to", to).toString())
-        toast("Sending your earnings to $to…")
+        Hub.withdrawing = true
+        updateWithdraw()
+        CameraService.send(this, JSONObject().put("type", "withdraw").put("to", to).put("amount", chosen.toString()).toString())
     }
 
     // The account that is actually paid: the one typed in, or the camera's own as the server reported it.
@@ -409,6 +510,11 @@ class MainActivity : ComponentActivity() {
             balance.text = "–"; accountLine.text = "Start the camera to see where payments go."; return
         }
         val whose = if (id == prefs.getString("payTo", "")) id else "$id · the camera's own account"
+        Hub.account?.let { own ->
+            get("$mirror/balances?account.id=$own") { b ->
+                b.optJSONArray("balances")?.takeIf { it.length() > 0 }?.let { camBalance = it.getJSONObject(0).getLong("balance"); updateWithdraw() }
+            }
+        }
         get("$mirror/network/exchangerate") { body ->
             body.optJSONObject("current_rate")?.let { usdPerHbar = it.getDouble("cent_equivalent") / it.getDouble("hbar_equivalent") / 100 }
             get("$mirror/balances?account.id=$id") { b ->

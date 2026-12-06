@@ -44,6 +44,10 @@ object Hub {
     var payTo: String? = null // the account the server says it pays
     var problem: String? = null
     var note: String? = null // a one-off message for the screen, shown once
+    var account: String? = null // the camera's own account, which the server holds the key for
+    var reserve = 20_000_000L // kept for logging fees; the server sends the real values on connect
+    var fee = 500_000L
+    var withdrawing = false
     val preview: Preview = Preview.Builder().build()
     private val listeners = mutableSetOf<() -> Unit>()
     private val main = Handler(Looper.getMainLooper())
@@ -79,7 +83,7 @@ class CameraService : LifecycleService() {
         if (intent?.action == "reconnect") { socket?.close(1000, "settings changed"); return START_STICKY }
         if (intent?.action == "send") {
             val sent = socket?.send(intent.getStringExtra("json") ?: "{}") ?: false
-            if (!sent) { Hub.note = "Start the camera first, then try again."; Hub.changed() }
+            if (!sent) { Hub.withdrawing = false; Hub.note = "Start the camera first, then try again."; Hub.changed() }
             return START_STICKY
         }
         if (running) return START_STICKY
@@ -142,10 +146,17 @@ class CameraService : LifecycleService() {
             override fun onMessage(ws: WebSocket, text: String) {
                 val msg = JSONObject(text)
                 when (msg.optString("type")) {
-                    "ready" -> { Hub.state = Hub.State.LIVE; Hub.problem = null; Hub.payTo = msg.optString("payTo").ifEmpty { null }; Hub.changed() }
+                    "ready" -> {
+                        Hub.state = Hub.State.LIVE; Hub.problem = null; Hub.payTo = msg.optString("payTo").ifEmpty { null }
+                        Hub.account = msg.optString("account").ifEmpty { null }
+                        msg.optString("reserve").toLongOrNull()?.let { Hub.reserve = it }
+                        msg.optString("fee").toLongOrNull()?.let { Hub.fee = it }
+                        Hub.changed()
+                    }
                     "frame" -> main.post { sendPhoto(ws, msg.getString("id")) }
                     "preview" -> { Hub.note = if (msg.optBoolean("ok")) "Preview still updated. Agents now see the new view." else "Could not update the preview: ${msg.optString("error")}"; Hub.changed() }
                     "withdrawn" -> {
+                        Hub.withdrawing = false
                         Hub.note = if (msg.optBoolean("ok")) "Sent %.4f HBAR to %s".format(msg.optString("tinybars").toLong() / 1e8, msg.optString("to"))
                             else msg.optString("error")
                         Hub.changed()

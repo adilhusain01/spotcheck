@@ -12,4 +12,4 @@ export const kindIcon = (kind: Kind, color = "currentColor", size = 14) =>
 // A face per camera from DiceBear's Thumbs style (CC0), seeded by the camera's name and tinted by its kind.
 export const KIND_TINT: Record<Kind, string> = { phone: "5b8def", road: "ea6a1c", park: "2f9e5b" };
 export const avatarUrl = (label: string, kind: Kind = "road") =>
-  `https://api.dicebear.com/9.x/thumbs/svg?seed=${encodeURIComponent(label)}&backgroundColor=${KIND_TINT[kind]}&radius=22`;
+  `https://api.dicebear.com/9.x/thumbs/svg?seed=${encodeURIComponent(label)}&backgroundColor=transparent&shapeColor=${KIND_TINT[kind]}`;

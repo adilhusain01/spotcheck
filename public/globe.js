@@ -9,7 +9,7 @@ const KIND_PATHS = {
 };
 const KIND_WORDS = { phone: "Opt-in phone", road: "Public road camera", park: "National park camera" };
 const TINT = { phone: "5b8def", road: "ea6a1c", park: "2f9e5b" };
-  const avatarUrl = (label, kind) => `https://api.dicebear.com/9.x/thumbs/svg?seed=${encodeURIComponent(label)}&backgroundColor=${TINT[kind] ?? TINT.road}&radius=22`;
+  const avatarUrl = (label, kind) => `https://api.dicebear.com/9.x/thumbs/svg?seed=${encodeURIComponent(label)}&backgroundColor=transparent&shapeColor=${TINT[kind] ?? TINT.road}`;
 const kindIcon = (kind, color = "currentColor", size = 14) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KIND_PATHS[kind] ?? KIND_PATHS.road}</svg>`;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

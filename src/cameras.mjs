@@ -33,17 +33,34 @@ function setPayout(label, payTo) {
 
 // The owner moves a camera's earnings out of its own account from the phone app. The paired socket is the
 // authorisation; the camera keeps a small reserve because it pays the fee for logging each signed answer.
-const RESERVE = 20_000_000n;
-async function withdraw(label, to) {
+// The app shows the same numbers, so its slider can never offer more than this allows.
+export const RESERVE = 20_000_000n; // 0.2 HBAR kept for logging answers
+export const TRANSFER_FEE = 500_000n; // 0.005 HBAR, above what a transfer costs on testnet
+const withdrawing = new Set();
+const hbarText = (t) => (Number(t) / 1e8).toFixed(4);
+async function withdraw(label, to, amount) {
   const acct = cameraAccount(label);
   if (!acct) throw new Error("This camera has no account of its own.");
-  if (!HEDERA_ID.test(to ?? "") || to === acct.accountId) throw new Error("Enter a Hedera account like 0.0.1234567.");
-  const r = await fetch(`https://testnet.mirrornode.hedera.com/api/v1/balances?account.id=${acct.accountId}`).then((x) => x.json());
-  const amount = BigInt(r.balances?.[0]?.balance ?? 0) - RESERVE;
-  if (amount <= 0n) throw new Error("Nothing to withdraw yet. The camera keeps 0.2 HBAR to pay for logging its answers.");
-  const tx = await sendHbar(acct, to, amount, `Spotcheck withdrawal ${label}`);
-  emit("withdrawal", { camera: label, to, tinybars: amount.toString(), tx });
-  return { tinybars: amount.toString(), to, tx };
+  if (!HEDERA_ID.test(to ?? "")) throw new Error("Enter a Hedera account like 0.0.1234567.");
+  if (to === acct.accountId) throw new Error("That is the camera's own account. Send to a different one.");
+  if (amount !== undefined && !/^\d{1,19}$/.test(String(amount))) throw new Error("The amount is not a whole number of tinybars.");
+  if (withdrawing.has(label)) throw new Error("A withdrawal is already on its way. Wait for it to finish.");
+  withdrawing.add(label);
+  try {
+    // The mirror node can lag a few seconds; if it does, Hedera itself refuses a transfer the account can't cover.
+    const r = await fetch(`https://testnet.mirrornode.hedera.com/api/v1/balances?account.id=${acct.accountId}`).then((x) => x.json());
+    const balance = BigInt(r.balances?.[0]?.balance ?? 0);
+    const max = balance - RESERVE - TRANSFER_FEE;
+    if (max <= 0n) throw new Error(`Nothing to withdraw yet. The camera has ${hbarText(balance)} HBAR and keeps 0.2 for its logging fees.`);
+    const want = amount === undefined ? max : BigInt(amount);
+    if (want <= 0n) throw new Error("Choose an amount above zero.");
+    if (want > max) throw new Error(`You can send at most ${hbarText(max)} HBAR right now.`);
+    const tx = await sendHbar(acct, to, want, `Spotcheck withdrawal ${label}`);
+    emit("withdrawal", { camera: label, to, tinybars: want.toString(), tx });
+    return { tinybars: want.toString(), to, tx, left: (balance - want).toString() };
+  } finally {
+    withdrawing.delete(label);
+  }
 }
 
 const phones = new Map(); // label -> websocket
@@ -61,7 +78,7 @@ export function attachPhoneHub(server) {
         label = msg.label;
         phones.set(label, ws);
         setPayout(label, msg.payTo);
-        ws.send(JSON.stringify({ type: "ready", label, payTo: payoutOf(label) }));
+        ws.send(JSON.stringify({ type: "ready", label, payTo: payoutOf(label), account: cameraAccount(label)?.accountId, reserve: RESERVE.toString(), fee: TRANSFER_FEE.toString() }));
         setTimeout(() => capturePreview(label).catch(() => {}), 2000);
         emit("camera-online", { camera: label });
       } else if (msg.type === "retake" && label) {
@@ -70,7 +87,7 @@ export function attachPhoneHub(server) {
           .then(() => ws.send(JSON.stringify({ type: "preview", ok: true })))
           .catch((e) => ws.send(JSON.stringify({ type: "preview", ok: false, error: e.message })));
       } else if (msg.type === "withdraw" && label) {
-        withdraw(label, msg.to)
+        withdraw(label, msg.to, msg.amount)
           .then((r) => ws.send(JSON.stringify({ type: "withdrawn", ok: true, ...r })))
           .catch((e) => ws.send(JSON.stringify({ type: "withdrawn", ok: false, error: e.message })));
       } else if (msg.type === "frame" && pending.has(msg.id)) {
