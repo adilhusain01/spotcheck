@@ -5,7 +5,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useDashboard } from "@/components/analytics-dashboard/context";
 import { API, SITE, TOPIC, dollars, hbar, usd, type Camera } from "@/spotcheck-data";
 import { useSpotcheck } from "@/spotcheck-store";
-import { avatarUrl, KIND_WORDS } from "@/kinds";
+import { avatarUrl, KIND_WORDS, spread } from "@/kinds";
 
 type IconProps = { size?: number; strokeWidth?: number; className?: string };
 const Svg = ({ size = 19, strokeWidth = 1.7, className, children }: IconProps & { children: ReactNode }) => (
@@ -85,6 +85,7 @@ export function CameraGlobe({ cameras, onAsk, height }: { cameras: Camera[]; onA
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.on("styleimagemissing", (e) => { if (e.id === "sphere" && !map.hasImage("sphere")) map.addImage("sphere", sphere(), { pixelRatio: 2 }); });
+    const offsets = spread(cameras);
     for (const c of cameras) {
       if (!Number.isFinite(c.lat) || !Number.isFinite(c.lng)) continue;
       const s = stateOf(c);
@@ -105,7 +106,7 @@ export function CameraGlobe({ cameras, onAsk, height }: { cameras: Camera[]; onA
         go.onclick = () => onAsk(c.label);
         box.append(go);
       }
-      new maplibregl.Marker({ element: pin }).setLngLat([c.lng, c.lat]).setPopup(new maplibregl.Popup({ offset: 14, maxWidth: "260px" }).setDOMContent(box)).addTo(map);
+      new maplibregl.Marker({ element: pin, offset: offsets[c.label] ?? [0, 0] }).setLngLat([c.lng, c.lat]).setPopup(new maplibregl.Popup({ offset: [(offsets[c.label] ?? [0, 0])[0], (offsets[c.label] ?? [0, 0])[1] - 14], maxWidth: "260px" }).setDOMContent(box)).addTo(map);
       pin.addEventListener("click", () => map.flyTo({ center: [c.lng, c.lat], zoom: 5.5, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1600 }));
     }
     return () => map.remove();

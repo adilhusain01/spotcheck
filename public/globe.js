@@ -60,7 +60,23 @@ const kindIcon = (kind, color = "currentColor", size = 14) =>
       opts.onSelect?.(label);
     }
 
+    // Cameras a few kilometres apart share a pixel at every zoom, so each close group fans into a ring of faces.
+    function spread(cams) {
+      const groups = [], out = {};
+      for (const c of cams) {
+        if (!Number.isFinite(c.lat) || !Number.isFinite(c.lng)) continue;
+        const g = groups.find((g) => Math.abs(g.lat - c.lat) < 0.6 && Math.abs(g.lng - c.lng) < 0.6);
+        if (g) g.labels.push(c.label); else groups.push({ lat: c.lat, lng: c.lng, labels: [c.label] });
+      }
+      for (const { labels } of groups) {
+        const n = labels.length, r = n > 1 ? 22 / Math.sin(Math.PI / n) : 0;
+        labels.forEach((l, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; out[l] = [Math.round(r * Math.cos(a)), Math.round(r * Math.sin(a))]; });
+      }
+      return out;
+    }
+
     fetch(`${window.SPOTCHECK_API}/api/cameras`).then((r) => r.json()).then(({ cameras }) => {
+      const offsets = spread(cameras);
       for (const c of cameras) {
         if (!Number.isFinite(c.lat) || !Number.isFinite(c.lng)) continue;
         const s = state(c);
@@ -69,11 +85,12 @@ const kindIcon = (kind, color = "currentColor", size = 14) =>
         pin.innerHTML = `<img src="${avatarUrl(c.label, c.kind ?? "road")}" alt="" width="30" height="30">`;
         pin.setAttribute("aria-label", `${c.place}: ${words[s]}`);
         const qs = (c.questions ?? []).map((q) => `<li>${esc(q.label)}</li>`).join("");
-        const popup = new maplibregl.Popup({ offset: 14, maxWidth: "280px" }).setHTML(
+        const off = offsets[c.label] ?? [0, 0];
+        const popup = new maplibregl.Popup({ offset: [off[0], off[1] - 14], maxWidth: "280px" }).setHTML(
           `<div class="globe-pop">${c.preview ? `<img src="${esc(c.preview)}" alt="Preview still of ${esc(c.place)}">` : ""}<b>${esc(c.place)}</b><span class="mono">${esc(c.name)}</span><span class="kind">${KIND_WORDS[c.kind ?? "road"]}${c.publisher ? ` · ${esc(c.publisher)}` : ""}</span>` +
           `<span class="st ${s}">${words[s]} · ${hbar(c.price)} HBAR to the camera</span><ul>${qs}</ul>` +
           (s === "live" ? `<a class="key" href="${askHref(c.label)}">Ask this camera</a>` : "") + `</div>`);
-        markers[c.label] = new maplibregl.Marker({ element: pin }).setLngLat([c.lng, c.lat]).setPopup(popup).addTo(map);
+        markers[c.label] = new maplibregl.Marker({ element: pin, offset: off }).setLngLat([c.lng, c.lat]).setPopup(popup).addTo(map);
         pin.addEventListener("click", () => opts.onSelect?.(c.label));
       }
       opts.onCameras?.(cameras);
