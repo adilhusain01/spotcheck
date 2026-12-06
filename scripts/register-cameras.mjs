@@ -13,6 +13,7 @@ const DEMO = [
   { label: "ev-cp-1", role: "cam-ev-1", vertical: "ev-charger", place: "EV charger, Connaught Place car park, New Delhi", geo: "28.6315,77.2167", price: 2_000_000 },
   { label: "chai-janpath-1", role: "cam-ev-2", vertical: "shop-queue", place: "Tea stall counter, Janpath, New Delhi", geo: "28.6250,77.2186", price: 2_000_000 },
   { label: "ev-cyberhub-1", role: "cam-liar", vertical: "ev-charger", place: "EV charger, Cyber Hub, Gurugram", geo: "28.4950,77.0890", price: 2_000_000, liar: true },
+  { label: "site-faridabad-1", role: "cam-site-1", vertical: "construction-site", place: "Construction site, Faridabad", geo: "28.41,77.31", price: 2_000_000 },
 ];
 
 const local = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")) : {};

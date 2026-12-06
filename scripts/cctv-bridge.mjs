@@ -1,6 +1,6 @@
 // Connects an existing CCTV camera to Spotcheck. Run it on any computer on the camera's network.
 // It reads one frame from the recorder only when a paid question arrives, and connects out to the
-// Spotcheck server, so the site router needs no open ports. Needs Node 20+ and ffmpeg.
+// Spotcheck server, so the site router needs no open ports. Needs Node 22+ and ffmpeg, nothing else.
 //
 //   node cctv-bridge.mjs <label> <pairing-code> <rtsp-or-snapshot-url> [server]
 //
@@ -8,7 +8,6 @@
 // Dahua and CP Plus:    rtsp://user:pass@192.168.1.108:554/cam/realmonitor?channel=1&subtype=1
 // EZVIZ:                rtsp://admin:<verification code>@<camera ip>:554/H.264
 import { execFile } from "node:child_process";
-import WebSocket from "ws";
 
 const [label, pair, source, server = "wss://spotcheck-api.adilhusain.dev/ws/camera"] = process.argv.slice(2);
 if (!label || !pair || !source) {
@@ -31,10 +30,10 @@ async function grab() {
 }
 
 function connect() {
-  const ws = new WebSocket(server);
-  ws.on("open", () => { ws.send(JSON.stringify({ type: "hello", label, pair })); console.log(`connected as ${label}`); });
-  ws.on("message", async (m) => {
-    const msg = JSON.parse(m);
+  const ws = new WebSocket(server); // built into Node 22+
+  ws.onopen = () => { ws.send(JSON.stringify({ type: "hello", label, pair })); console.log(`connected as ${label}`); };
+  ws.onmessage = async (event) => {
+    const msg = JSON.parse(event.data);
     if (msg.type !== "frame") return;
     try {
       ws.send(JSON.stringify({ type: "frame", id: msg.id, jpeg: await grab() }));
@@ -42,10 +41,9 @@ function connect() {
     } catch (e) {
       console.error(new Date().toISOString(), "could not read the camera:", e.message);
     }
-  });
-  const ping = setInterval(() => ws.readyState === 1 && ws.ping(), 25_000);
-  ws.on("close", (code, reason) => { clearInterval(ping); console.log(`disconnected (${code} ${reason}), retrying in 5 s`); setTimeout(connect, 5_000); });
-  ws.on("error", (e) => console.error("connection error:", e.message));
+  };
+  ws.onerror = () => console.error("connection error");
+  ws.onclose = (event) => { console.log(`disconnected (${event.code}), retrying in 5 s`); setTimeout(connect, 5_000); };
 }
 
 console.log("checking the camera once...");
