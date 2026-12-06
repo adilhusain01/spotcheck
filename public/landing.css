@@ -20,37 +20,26 @@
 
 .scene { position: relative; margin: 0; border-radius: var(--r-panel); overflow: hidden; background: var(--night); }
 .scene .view { display: block; width: 100%; height: auto; }
-.osd { font: 500 14px var(--mono); fill: #eef0ec; fill-opacity: .82; }
+.osd { font: 500 13px var(--mono); fill: #eef0ec; }
 .osd.small { font-size: 13px; fill: #f08a52; fill-opacity: 1; }
 .boxes { opacity: 0; transition: opacity 240ms var(--ease); }
-.boxes rect { fill: rgb(240 138 82 / .08); stroke: #f08a52; stroke-width: 2; }
+.boxes rect { fill: rgb(240 138 82 / .1); stroke: #f08a52; stroke-width: 2.5; }
 .scan { fill: #f08a52; opacity: 0; }
 .scene[data-beat="3"] .scan { animation: scan 1.2s var(--ease) 1; }
-@keyframes scan { 0% { opacity: .9; transform: translateY(0); } 100% { opacity: 0; transform: translateY(397px); } }
+@keyframes scan { 0% { opacity: .9; transform: translateY(0); } 100% { opacity: 0; transform: translateY(348px); } }
 .scene[data-beat="3"] .boxes, .scene[data-beat="4"] .boxes { opacity: 1; }
-.screen { transition: fill 240ms var(--ease); }
 
+/* The steps as a log under the frame: all lines present, each lights up on its beat, so nothing moves. */
 .chip {
-  position: absolute; display: flex; align-items: baseline; gap: 10px; max-width: calc(100% - 32px);
-  padding: 10px 14px; border-radius: var(--r-chip); font-size: clamp(12px, 1.5vw, 15px); line-height: 1.3;
-  background: rgb(238 240 236 / .97); color: var(--ink); box-shadow: 0 12px 28px -14px rgb(0 0 0 / .8);
-  opacity: 0; transform: translateY(6px); transition: opacity 220ms var(--ease), transform 220ms var(--ease);
-  pointer-events: none;
+  display: flex; align-items: baseline; gap: 14px; padding: 10px 18px; font-size: 14.5px; line-height: 1.35;
+  color: #dfe4e1; border-top: 1px solid rgb(255 255 255 / .08); opacity: .3; transition: opacity 220ms var(--ease);
 }
-.chip .who { font: 500 11px/1 var(--mono); color: var(--muted-ink); flex: none; }
-.chip.on { opacity: 1; transform: none; }
-.chip.ask { top: 14%; left: 16px; }
-.chip.ens { top: 30%; left: 16px; }
-.chip.pay { bottom: 30%; right: 16px; background: var(--signal-wash); box-shadow: inset 3px 0 0 var(--signal), 0 12px 28px -14px rgb(0 0 0 / .8); }
-.chip.pay .who, .chip.log .who { color: var(--signal-deep); }
-.chip.ans { bottom: 16%; left: 16px; }
-.chip.log { bottom: 16px; right: 16px; background: var(--signal-wash); box-shadow: inset 3px 0 0 var(--signal), 0 12px 28px -14px rgb(0 0 0 / .8); }
-.scene figcaption { position: absolute; top: 12px; right: 16px; font: 500 12px var(--mono); color: var(--night-soft); opacity: 0; }
-@media (max-width: 560px) {
-  .chip { position: static; opacity: 1; transform: none; margin: 8px 12px 0; display: none; }
-  .chip.on { display: flex; }
-  .scene { padding-bottom: 12px; }
-}
+.chip:first-of-type { border-top: 0; padding-top: 14px; }
+.chip:last-of-type { padding-bottom: 14px; }
+.chip .who { font: 500 11px/1 var(--mono); color: var(--night-soft); flex: none; width: 56px; }
+.chip.on { opacity: 1; }
+.chip.pay.on .who, .chip.log.on .who, .chip.ans.on .who { color: #f08a52; }
+.scene figcaption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .hero-foot { border-top: 1px solid var(--rule); }
 .foot-in { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 64px; flex-wrap: wrap; padding-block: 12px; }

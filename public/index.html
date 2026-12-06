@@ -14,6 +14,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/bricolage-grotesque-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/instrument-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/hero-ev.jpg" as="image">
 <link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/landing.css">
 <script src="/config.js"></script>
@@ -44,43 +45,23 @@
       </div>
     </div>
 
-    <figure class="scene" aria-label="A drawn example of one question being answered">
-      <svg class="view" viewBox="0 0 640 400" role="img" aria-label="A camera view of an EV charging bay with one parked car">
+    <figure class="scene" aria-label="An example of one question being answered">
+      <svg class="view" viewBox="0 0 640 351" role="img" aria-label="A camera frame of an EV charging lot: one car charging, one charger free with an empty bay">
         <defs>
-          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f282c"/><stop offset="1" stop-color="#2b363b"/></linearGradient>
-          <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a464c"/><stop offset="1" stop-color="#1c2427"/></linearGradient>
+          <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1214" stop-opacity=".8"/><stop offset=".25" stop-color="#0d1214" stop-opacity="0"/></linearGradient>
         </defs>
-        <rect width="640" height="400" fill="url(#sky)"/>
-        <rect x="0" y="0" width="640" height="150" fill="#192024"/>
-        <g fill="#222c30"><rect x="40" y="40" width="120" height="90"/><rect x="200" y="58" width="90" height="72"/><rect x="470" y="30" width="140" height="100"/></g>
-        <polygon points="0,170 640,170 640,400 0,400" fill="url(#floor)"/>
-        <g stroke="#a9b3b8" stroke-opacity=".55" stroke-width="3" fill="none">
-          <path d="M150 400 L250 175"/><path d="M380 400 L360 175"/><path d="M610 400 L470 175"/>
-          <path d="M250 175 L470 175" stroke-opacity=".3"/>
+        <image href="/hero-ev.jpg" width="640" height="351" preserveAspectRatio="xMidYMid slice"/>
+        <rect width="640" height="351" fill="url(#shade)"/>
+        <g class="brackets" stroke="#eef0ec" stroke-opacity=".8" stroke-width="3" fill="none">
+          <path d="M16 46 V16 H46"/><path d="M594 16 H624 V46"/><path d="M624 305 V335 H594"/><path d="M46 335 H16 V305"/>
         </g>
-        <path d="M265 330 h80 l-8 18 h-64z" fill="#f08a52" fill-opacity=".18"/>
-        <g class="charger">
-          <rect x="300" y="96" width="44" height="104" rx="4" fill="#121719" stroke="#56636a"/>
-          <rect class="screen" x="308" y="106" width="28" height="20" rx="2" fill="#3f8a5c"/>
-          <rect x="310" y="138" width="24" height="6" rx="1" fill="#3a464c"/>
-          <path d="M344 150 C 372 160, 380 190, 402 206" stroke="#56636a" stroke-width="4" fill="none"/>
-        </g>
-        <g class="car">
-          <path d="M408 236 q10 -36 44 -40 h86 q34 4 50 40 v38 h-180z" fill="#3a464c"/>
-          <path d="M432 232 q8 -24 28 -26 h70 q22 2 34 26z" fill="#1c2427"/>
-          <circle cx="452" cy="276" r="18" fill="#121719"/><circle cx="560" cy="276" r="18" fill="#121719"/>
-          <rect x="590" y="244" width="10" height="8" fill="#f08a52" fill-opacity=".6"/>
-        </g>
-        <g class="brackets" stroke="#eef0ec" stroke-opacity=".7" stroke-width="3" fill="none">
-          <path d="M20 52 V20 H52"/><path d="M588 20 H620 V52"/><path d="M620 348 V380 H588"/><path d="M52 380 H20 V348"/>
-        </g>
-        <text x="40" y="44" class="osd">ev-cp-1 · Connaught Place</text>
-        <text x="600" y="44" class="osd" text-anchor="end" id="clock">REC</text>
+        <text x="34" y="40" class="osd">ev-cp-1 · Connaught Place</text>
+        <text x="606" y="40" class="osd" text-anchor="end" id="clock">REC</text>
         <g class="boxes">
-          <rect x="292" y="88" width="60" height="120" rx="3"/>
-          <rect x="250" y="300" width="110" height="60" rx="3"/>
-          <text x="292" y="80" class="osd small">charger, screen on</text>
-          <text x="250" y="292" class="osd small">bay free</text>
+          <rect x="76" y="80" width="40" height="76" rx="3"/>
+          <rect x="40" y="244" width="190" height="96" rx="3"/>
+          <text x="76" y="73" class="osd small">charger free</text>
+          <text x="46" y="262" class="osd small">bay free</text>
         </g>
         <rect class="scan" x="0" y="0" width="640" height="3"/>
       </svg>
@@ -90,7 +71,7 @@
       <div class="chip pay" data-beat="2"><span class="who">x402</span><span class="mono">0.05 HBAR paid on Hedera</span></div>
       <div class="chip ans" data-beat="3"><span class="who">Camera</span>Working, and the bay is free</div>
       <div class="chip log" data-beat="4"><span class="who">Hedera</span><span class="mono">signed, logged to topic 0.0.11753322</span></div>
-      <figcaption>A drawn example</figcaption>
+      <figcaption>Photo: a real EV lot, plate blurred</figcaption>
     </figure>
   </div>
 
