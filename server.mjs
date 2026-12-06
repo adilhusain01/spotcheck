@@ -85,7 +85,7 @@ app.get("/cam/:label/answer", async (req, res) => {
 
 app.get("/api/ask", async (req, res) => {
   try {
-    const body = await ask(String(req.query.camera), String(req.query.q), payerOf(req));
+    const body = await ask(String(req.query.camera), req.query.q ? String(req.query.q) : undefined, payerOf(req));
     res.json(withFrames(req) ? body : stripFrames(body));
   }
   catch (e) { fail(res, e); }

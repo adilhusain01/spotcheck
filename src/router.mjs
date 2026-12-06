@@ -53,6 +53,8 @@ export async function ask(label, qid, payer) {
   if (!cam) throw Object.assign(new Error(`no camera named ${label}.${PARENT}`), { status: 404 });
   if (cam.status !== "active") throw Object.assign(new Error(`${cam.name} was pruned after failing a spot check`), { status: 410 });
   if (cam.price > config.askPrice) throw Object.assign(new Error("camera costs more than the ask price"), { status: 409 });
+  const questions = VERTICALS[cam.vertical]?.questions ?? {};
+  if (!questions[qid]) qid = Object.keys(questions)[0]; // no or unknown question: the camera's first one
   const { body, cameraPaymentTx } = await buyAnswer(cam, qid, payer);
   if (payer) recentAskers.set(label, [...(recentAskers.get(label) ?? []), payer].slice(-5));
   const hcs = await logToHcs(router, {
