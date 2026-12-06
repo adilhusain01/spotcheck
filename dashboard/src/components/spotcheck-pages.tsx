@@ -95,10 +95,9 @@ export function CameraGlobe({ cameras, onAsk, height }: { cameras: Camera[]; onA
       pin.setAttribute("aria-label", `${c.place}: ${WORDS[s]}`);
       const box = document.createElement("div");
       box.className = "sc-pop";
-      box.innerHTML = `<b></b><span class="mono"></span><span class="st"></span>`;
+      box.innerHTML = `<b></b><span class="st"></span>`;
       if (c.preview) { const img = document.createElement("img"); img.src = c.preview; img.alt = `Preview still of ${c.place}`; box.prepend(img); }
       box.querySelector("b")!.textContent = c.place;
-      box.querySelector(".mono")!.textContent = c.name;
       box.querySelector(".st")!.textContent = `${KIND_WORDS[c.kind ?? "road"]} · ${WORDS[s]}`;
       if (s === "live") {
         const go = document.createElement("button");

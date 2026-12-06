@@ -80,6 +80,7 @@ h3 { font: 600 17px/1.3 var(--display); letter-spacing: -.01em; margin: 0 0 6px;
 .live:empty { display: none; }
 .live::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--signal); }
 
+.rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .rules p { margin: 0; color: var(--soft-ink); }
 .rules.three { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
 

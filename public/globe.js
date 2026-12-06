@@ -84,11 +84,10 @@ const kindIcon = (kind, color = "currentColor", size = 14) =>
         pin.className = `globe-pin ${s}`;
         pin.innerHTML = `<img src="${avatarUrl(c.label, c.kind ?? "road")}" alt="" width="30" height="30">`;
         pin.setAttribute("aria-label", `${c.place}: ${words[s]}`);
-        const qs = (c.questions ?? []).map((q) => `<li>${esc(q.label)}</li>`).join("");
         const off = offsets[c.label] ?? [0, 0];
         const popup = new maplibregl.Popup({ offset: [off[0], off[1] - 14], maxWidth: "280px" }).setHTML(
-          `<div class="globe-pop">${c.preview ? `<img src="${esc(c.preview)}" alt="Preview still of ${esc(c.place)}">` : ""}<b>${esc(c.place)}</b><span class="mono">${esc(c.name)}</span><span class="kind">${KIND_WORDS[c.kind ?? "road"]}${c.publisher ? ` · ${esc(c.publisher)}` : ""}</span>` +
-          `<span class="st ${s}">${words[s]} · ${hbar(c.price)} HBAR to the camera</span><ul>${qs}</ul>` +
+          `<div class="globe-pop">${c.preview ? `<img src="${esc(c.preview)}" alt="Preview still of ${esc(c.place)}">` : ""}<b>${esc(c.place)}</b>` +
+          `<span class="st ${s}">${KIND_WORDS[c.kind ?? "road"]} · ${words[s]}</span>` +
           (s === "live" ? `<a class="key" href="${askHref(c.label)}">Ask this camera</a>` : "") + `</div>`);
         markers[c.label] = new maplibregl.Marker({ element: pin, offset: off }).setLngLat([c.lng, c.lat]).setPopup(popup).addTo(map);
         pin.addEventListener("click", () => opts.onSelect?.(c.label));

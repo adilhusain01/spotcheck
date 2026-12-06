@@ -276,7 +276,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun renderCamera() {
-        Hub.note?.let { toast(it); if (it.startsWith("Sent ")) { chosen = 0; amountSlider.progress = 0 }; Hub.note = null; refreshEarnings() }
+        Hub.note?.let {
+            toast(it)
+            if (it.startsWith("Sent ")) { chosen = 0; amountSlider.progress = 0 }
+            Hub.note = null
+            refreshEarnings()
+            main.postDelayed({ refreshEarnings() }, 6_000) // the mirror node takes a few seconds to show a new transfer
+        }
         val running = Hub.state != Hub.State.OFF
         updateWithdraw()
         retakeKey.isEnabled = Hub.state == Hub.State.LIVE
