@@ -9,3 +9,7 @@ export const KIND_PATHS: Record<Kind, string> = {
 export const KIND_WORDS: Record<Kind, string> = { phone: "Opt-in phone", road: "Public road camera", park: "National park camera" };
 export const kindIcon = (kind: Kind, color = "currentColor", size = 14) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KIND_PATHS[kind]}</svg>`;
+// A face per camera from DiceBear's Thumbs style (CC0), seeded by the camera's name and tinted by its kind.
+export const KIND_TINT: Record<Kind, string> = { phone: "5b8def", road: "ea6a1c", park: "2f9e5b" };
+export const avatarUrl = (label: string, kind: Kind = "road") =>
+  `https://api.dicebear.com/9.x/thumbs/svg?seed=${encodeURIComponent(label)}&backgroundColor=${KIND_TINT[kind]}&radius=22`;

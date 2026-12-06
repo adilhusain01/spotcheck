@@ -1,5 +1,5 @@
 // Live Spotcheck data in the shape the dashboard block expects: cameras stand in for people and repositories,
-import { KIND_PATHS, type Kind } from "./kinds";
+import { avatarUrl } from "./kinds";
 // paid answers for pull requests. Everything comes from the server's ENS read, the router's books and the
 // Hedera topic, so the numbers match HashScan.
 import type { AnalyticsDashboardData, AnalyticsKpi, AnalyticsPullRequest } from "@/components/analytics-dashboard/data";
@@ -18,7 +18,7 @@ export type Camera = {
 export type Stats = {
   router: string; balanceTinybars: number; earnedTinybars: number; spentTinybars: number; profitTinybars: number;
   outsideEarnedTinybars: number; outsideUsdcMicro: number; outsideBuyers: number; sales: number; purchases: number; hashscan: string;
-  compute?: Compute;
+  compute?: Compute; usdPerHbar?: number | null;
 };
 export type Compute = {
   creditUsd: number; spentUsd: number; toppedUpUsd: number; toppedUpTinybars: string; neurons: number; calls: number; avgUsdPerCall: number;
@@ -28,16 +28,16 @@ export type Compute = {
 type Msg = { at: Date; seq: number; body: Record<string, any> };
 
 export const hbar = (t: number | string) => (Number(t) / 1e8).toFixed(2);
+// Dollars first: amounts here are cents or less, so small values keep more digits.
+export const dollars = (usd: number) => `$${usd >= 1 ? usd.toFixed(2) : usd >= 0.01 ? usd.toFixed(3) : usd.toFixed(4)}`;
+let RATE = 0.05; // USD per HBAR, replaced by the network's live rate when stats load
+export const setRate = (r?: number | null) => { if (r) RATE = r; };
+export const usd = (tinybars: number | string) => dollars((Number(tinybars) / 1e8) * RATE);
+export const money = (tinybars: number | string) => `${usd(tinybars)} (${hbar(tinybars)} ℏ)`;
 const short = (name?: string) => String(name ?? "").replace(/\.spotcheck\.eth$/, "");
 const day = 86_400_000;
 
 // A camera has no face, so each gets a small lens mark in its own colour.
-function lens(color: string, kind = "road") {
-  const paths = KIND_PATHS[kind as Kind] ?? KIND_PATHS.road;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="${color}"/><g transform="translate(8 8)" fill="none" stroke="#0b0f11" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</g></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-}
-
 function ago(at: Date) {
   const m = Math.max(0, Math.round((Date.now() - at.getTime()) / 60000));
   if (m < 1) return "now";
@@ -84,6 +84,7 @@ export async function loadSpotcheck(): Promise<{ data: AnalyticsDashboardData; c
     fetch(`${API}/api/stats`).then((r) => r.json()) as Promise<Stats>,
     topicMessages().catch(() => [] as Msg[]),
   ]);
+  setRate(stats.usdPerHbar);
   const color = new Map(cameras.map((c, i) => [c.label, COLORS[i % COLORS.length]]));
   const answers = msgs.filter((m) => m.body.kind === "answer");
   const sales = msgs.filter((m) => m.body.kind === "sale");
@@ -113,8 +114,8 @@ export async function loadSpotcheck(): Promise<{ data: AnalyticsDashboardData; c
     const profitPer = starts.map((_, i) => sales.filter((m) => idx(m.at) === i).reduce((a, m) => a + Number(m.body.earned ?? 0) - Number(m.body.spent ?? 0), 0) / 1e8);
     const kpis: AnalyticsKpi[] = [
       { id: "sales", label: "Answers sold", icon: "commit", value: String(stats.sales), delta: pct(salesPer), spark: salesPer },
-      { id: "profit", label: "Router profit", icon: "merge", value: `${hbar(stats.profitTinybars)} ℏ`, delta: pct(profitPer), spark: profitPer },
-      { id: "outside", label: "Paid by outside agents", icon: "pull", value: usdc ? `$${usdc.toFixed(2)}` : `${hbar(stats.outsideEarnedTinybars)} ℏ`, delta: 1, badge: `${stats.outsideBuyers} buyer${stats.outsideBuyers === 1 ? "" : "s"}`, spark: starts.map((_, i) => (i === starts.length - 1 ? stats.outsideBuyers : 0)) },
+      { id: "profit", label: "Router profit", icon: "merge", value: usd(stats.profitTinybars), badge: `${hbar(stats.profitTinybars)} ℏ`, delta: pct(profitPer), spark: profitPer },
+      { id: "outside", label: "Paid by outside agents", icon: "pull", value: dollars(usdc + (Number(stats.outsideEarnedTinybars) / 1e8) * (stats.usdPerHbar ?? 0.05)), delta: 1, badge: `${stats.outsideBuyers} buyer${stats.outsideBuyers === 1 ? "" : "s"}`, spark: starts.map((_, i) => (i === starts.length - 1 ? stats.outsideBuyers : 0)) },
       { id: "compute", label: "Compute credit, self-funded", icon: "clock", value: `$${(stats.compute?.creditUsd ?? 0).toFixed(3)}`, delta: 1, badge: `${stats.compute?.topups.length ?? 0} top-up${stats.compute?.topups.length === 1 ? "" : "s"}`, spark: [...(stats.compute?.topups ?? [])].reverse().map((t) => t.usd) },
     ];
     return { kpis, activity: { labels, series, lines } };
@@ -153,13 +154,13 @@ export async function loadSpotcheck(): Promise<{ data: AnalyticsDashboardData; c
       approach: [
         `Logged to Hedera topic \`${TOPIC}\` as message #${m.seq}.`,
         ...(m.body.frameHash ? [`Photo SHA-256 \`${String(m.body.frameHash).slice(0, 16)}…\`, signed by the camera's own Hedera key.`] : []),
-        ...(sale ? [`Asker paid the router ${hbar(sale.body.earned)} HBAR; the router paid the camera ${hbar(sale.body.spent)} HBAR${sale.body.cameraPaymentTx ? ` in \`${sale.body.cameraPaymentTx}\`` : ""}.`] : []),
+        ...(sale ? [`Asker paid the router ${money(sale.body.earned)}; the router paid the camera ${money(sale.body.spent)}${sale.body.cameraPaymentTx ? ` in \`${sale.body.cameraPaymentTx}\`` : ""}.`] : []),
       ],
     });
   }
 
   const data: AnalyticsDashboardData = {
-    people: cameras.map((c) => ({ handle: c.label, avatar: lens(color.get(c.label)!, c.kind), color: color.get(c.label)!, role: c.place })),
+    people: cameras.map((c) => ({ handle: c.label, avatar: avatarUrl(c.label, c.kind), color: color.get(c.label)!, role: c.place })),
     ranges: [
       { id: "today", label: "Today", caption: `${today0.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })} · Hedera testnet` },
       { id: "week", label: "Week", caption: `${days[0].toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${days[6].toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · Hedera testnet` },

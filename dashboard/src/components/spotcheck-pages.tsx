@@ -3,9 +3,9 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode 
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useDashboard } from "@/components/analytics-dashboard/context";
-import { API, SITE, TOPIC, hbar, type Camera } from "@/spotcheck-data";
+import { API, SITE, TOPIC, dollars, hbar, usd, type Camera } from "@/spotcheck-data";
 import { useSpotcheck } from "@/spotcheck-store";
-import { kindIcon, KIND_WORDS } from "@/kinds";
+import { avatarUrl, KIND_WORDS } from "@/kinds";
 
 type IconProps = { size?: number; strokeWidth?: number; className?: string };
 const Svg = ({ size = 19, strokeWidth = 1.7, className, children }: IconProps & { children: ReactNode }) => (
@@ -90,7 +90,7 @@ export function CameraGlobe({ cameras, onAsk, height }: { cameras: Camera[]; onA
       const s = stateOf(c);
       const pin = document.createElement("button");
       pin.className = `sc-pin ${s}`;
-      pin.innerHTML = kindIcon(c.kind ?? "road", "#fff", 13);
+      pin.innerHTML = `<img src="${avatarUrl(c.label, c.kind ?? "road")}" alt="" width="30" height="30">`;
       pin.setAttribute("aria-label", `${c.place}: ${WORDS[s]}`);
       const box = document.createElement("div");
       box.className = "sc-pop";
@@ -219,7 +219,7 @@ export function AskPage() {
         </div>
 
         <div className="sc-ask-form">
-          <h2 id={`${id}-ask`} className="card-title">Your question · {hbar(price)} HBAR</h2>
+          <h2 id={`${id}-ask`} className="card-title">Your question · {usd(price)} <small className="sc-hbar">{hbar(price)} HBAR</small></h2>
           <div className="fields">
             <label className="field">
               <span className="field-label">Camera</span>
@@ -243,7 +243,7 @@ export function AskPage() {
               </label>
             )}
             {cam?.frames && (
-              <label className="sc-check"><input type="checkbox" checked={frame} onChange={(e) => setFrame(e.target.checked)} /> Buy the photo too (0.01 HBAR more). Its hash is checked against the signed answer.</label>
+              <label className="sc-check"><input type="checkbox" checked={frame} onChange={(e) => setFrame(e.target.checked)} /> Buy the photo too ({usd(1_000_000)} more, 0.01 HBAR). Its hash is checked against the signed answer.</label>
             )}
           </div>
           <div className="sc-actions">
@@ -279,20 +279,20 @@ function ComputeCard() {
   return (
     <section className="card settings-card enter sc-wide" style={enter(1.6)} aria-label="Compute paid from profit">
       <h2 className="card-title">The router pays for its own compute</h2>
-      <p className="setting-detail">Every model call is metered at list price. When credit falls under ${c.lowUsd.toFixed(2)}, the router sends HBAR from its earnings to the compute relayer{c.relayer ? ` (${c.relayer})` : ""}, which adds ${c.topupUsd.toFixed(2)} of credit at the live HBAR/USD rate and settles the compute bill. Each top-up is logged to Hedera.</p>
+      <p className="setting-detail">Below ${c.lowUsd.toFixed(2)} of credit, it tops up from its earnings. Every top-up is on Hedera.</p>
       <dl className="sc-figs">
         <div><dt>Credit left</dt><dd>${c.creditUsd.toFixed(4)}</dd></div>
         <div><dt>Compute spent</dt><dd>${c.spentUsd.toFixed(4)}</dd></div>
         <div><dt>Per model call</dt><dd>${c.avgUsdPerCall.toFixed(5)}</dd></div>
-        <div><dt>Router profit per sale</dt><dd>{perSale.toFixed(3)} ℏ{rate ? ` · $${(perSale * rate).toFixed(5)}` : ""}</dd></div>
-        <div><dt>Bought from profit</dt><dd>{hbar(c.toppedUpTinybars)} ℏ · {c.topups.length} top-up{c.topups.length === 1 ? "" : "s"}</dd></div>
+        <div><dt>Router profit per sale</dt><dd>{dollars(perSale * (rate || 0.05))} <small className="sc-hbar">{perSale.toFixed(3)} ℏ</small></dd></div>
+        <div><dt>Bought from profit</dt><dd>{dollars(c.toppedUpUsd)} <small className="sc-hbar">{hbar(c.toppedUpTinybars)} ℏ · {c.topups.length} top-up{c.topups.length === 1 ? "" : "s"}</small></dd></div>
       </dl>
       {c.topups.length > 0 && (
         <ul className="sc-topups">
           {c.topups.slice(0, 5).map((t) => (
             <li key={t.routerTx}>
               <span>{new Date(t.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
-              <span>{hbar(t.tinybars)} ℏ → ${t.usd.toFixed(2)} credit at ${t.usdPerHbar.toFixed(4)}/ℏ</span>
+              <span>{dollars(t.usd)} of credit <small className="sc-hbar">{hbar(t.tinybars)} ℏ at ${t.usdPerHbar.toFixed(4)}/ℏ</small></span>
               <a href={tx(t.routerTx)} target="_blank" rel="noreferrer">Router paid relayer</a>
               <a href={tx(t.settleTx)} target="_blank" rel="noreferrer">Relayer settled</a>
             </li>
@@ -318,14 +318,14 @@ export function AgentsPage() {
         <ComputeCard />
         <section className="card settings-card enter" style={enter(2)} aria-labelledby={`${id}-skill`}>
           <h2 id={`${id}-skill`} className="card-title">Skill file</h2>
-          <p className="setting-detail">One file that teaches an agent everything: listing cameras, asking, paying and reading the proof.</p>
+          <p className="setting-detail">Everything an agent needs, in one file.</p>
           <Code>{`curl -O ${SITE}/SKILL.md`}</Code>
           <p className="sc-links"><a href={`${SITE}/SKILL.md`} target="_blank" rel="noreferrer">Read SKILL.md</a><a href={`${SITE}/llms.txt`} target="_blank" rel="noreferrer">llms.txt</a></p>
         </section>
 
         <section className="card settings-card enter" style={enter(2.3)} aria-labelledby={`${id}-mcp`}>
           <h2 id={`${id}-mcp`} className="card-title">MCP server</h2>
-          <p className="setting-detail">Three tools: list_cameras (free), ask_camera and ask_anything. It runs on your machine, so your key stays there.</p>
+          <p className="setting-detail">Three tools. Runs locally, so your key stays with you.</p>
           <Code>{`curl -O ${SITE}/mcp.mjs
 npm i viem @x402/fetch @x402/hedera @hiero-ledger/sdk @modelcontextprotocol/sdk zod`}</Code>
           <Code>{`{
@@ -341,7 +341,7 @@ npm i viem @x402/fetch @x402/hedera @hiero-ledger/sdk @modelcontextprotocol/sdk 
 
         <section className="card settings-card enter" style={enter(2.6)} aria-labelledby={`${id}-cli`}>
           <h2 id={`${id}-cli`} className="card-title">Script · HBAR</h2>
-          <p className="setting-detail">Finds the router through spotcheck.eth, pays 0.05 HBAR and refuses to pay more than 0.1.</p>
+          <p className="setting-detail">Pays {usd(5_000_000)} (0.05 HBAR). Refuses anything over {usd(10_000_000)}.</p>
           <Code>{`curl -O ${SITE}/ask.mjs
 npm i viem @x402/fetch @x402/hedera @hiero-ledger/sdk
 HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=<testnet key> \
@@ -350,7 +350,7 @@ HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=<testnet key> \
 
         <section className="card settings-card enter" style={enter(2.9)} aria-labelledby={`${id}-usdc`}>
           <h2 id={`${id}-usdc`} className="card-title">HTTP · USDC on h402</h2>
-          <p className="setting-detail">Listed on the h402 marketplace. Any x402 client can pay $0.02 in testnet USDC.</p>
+          <p className="setting-detail">Any x402 client, $0.02 in testnet USDC.</p>
           <Code>{`POST ${API}/api/v1/ask
 {"camera": "phone-1", "question": "describe"}`}</Code>
           <p className="sc-links"><a href={`${API}/api/cameras`} target="_blank" rel="noreferrer">Camera list (free JSON)</a><a href="https://api.h402.007575.xyz/listings" target="_blank" rel="noreferrer">h402 listings</a></p>

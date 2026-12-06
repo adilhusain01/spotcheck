@@ -1,10 +1,13 @@
 // The router's books, read from the Hedera mirror node: what it earned, spent and holds.
 import { config } from "./config.mjs";
-import { computeStats } from "./compute.mjs";
+import { computeStats, usdPerHbar } from "./compute.mjs";
 
 const MIRROR = "https://testnet.mirrornode.hedera.com/api/v1";
 const USDC = "0.0.429274"; // testnet USDC, paid through the h402 marketplace's facilitator
 const FEE_PAYERS = new Set(["0.0.9185802", "0.0.11722455"]); // facilitators that pay network fees, never buyers
+// No answer costs more than 0.08 HBAR or a few cents of USDC; anything larger coming in is funding (a faucet or the
+// owner topping the router up), never a sale.
+const MAX_SALE_TINYBARS = 100_000_000, MAX_SALE_USDC_MICRO = 1_000_000;
 
 export async function routerStats() {
   const id = config.router.accountId;
@@ -24,6 +27,7 @@ export async function routerStats() {
     // Compute top-ups buy prepaid credit; only the part used is a cost, counted below.
     if (memo.startsWith("Spotcheck compute")) continue;
     const usdcIn = (t.token_transfers ?? []).find((x) => x.token_id === USDC && x.account === id && x.amount > 0);
+    if (usdcIn && usdcIn.amount > MAX_SALE_USDC_MICRO) continue;
     if (usdcIn) {
       const payer = t.token_transfers.find((x) => x.token_id === USDC && x.amount < 0)?.account;
       if (payer && !own.has(payer)) { outsideUsdc += usdcIn.amount; outsideBuyers.add(payer); }
@@ -31,6 +35,7 @@ export async function routerStats() {
       continue;
     }
     const mine = t.transfers.find((x) => x.account === id)?.amount ?? 0;
+    if (mine > MAX_SALE_TINYBARS) continue;
     if (mine > 0) {
       earned += mine; sales++;
       const payer = t.transfers.find((x) => x.amount < 0 && !FEE_PAYERS.has(x.account))?.account;
@@ -38,9 +43,11 @@ export async function routerStats() {
     } else if (mine < 0) { spent += -mine; purchases++; }
   }
   const c = computeStats();
-  const rate = c.topups[0]?.usdPerHbar;
+  const live = await usdPerHbar().catch(() => null);
+  const rate = c.topups[0]?.usdPerHbar ?? live;
   const computeTinybars = rate ? Math.round((c.spentUsd / rate) * 1e8) : 0;
   return {
+    usdPerHbar: live ?? rate ?? null,
     router: id, balanceTinybars: acct.balance?.balance ?? 0,
     earnedTinybars: earned, spentTinybars: spent, computeTinybars, profitTinybars: earned - spent - computeTinybars,
     outsideEarnedTinybars: outsideEarned, outsideUsdcMicro: outsideUsdc, outsideBuyers: outsideBuyers.size, sales, purchases,

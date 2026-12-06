@@ -279,7 +279,7 @@ export function AnalyticsDashboard({
           data-booted={booted}
         >
           <nav id={navId} className="rail" aria-label="Primary" data-expanded={navOpen}>
-            <button type="button" className="rail-brand press" aria-label={`${brand.name} overview`} onClick={() => navigate("globe")}>
+            <button type="button" className="rail-brand press" aria-label={`${brand.name} home page`} onClick={() => { window.location.href = "/"; }}>
               {brand.logo ? (
                 <span className="rail-logo-custom">{brand.logo}</span>
               ) : (

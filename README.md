@@ -17,7 +17,9 @@ Built for ETHGlobal Agentic Markets (December 2026). Tracks: Hedera, Most Profit
 
 ## The problem
 
-Is the EV charger at Connaught Place working and free? Is there a queue at the CNG pump? Is anyone working at the site today? About half of India's public EV chargers were found not working in early 2024, and charger apps show the operator's own status, which can't see a broken connector, a petrol car parked in the bay or a queue of six cars. Maps show listings. Reviews are weeks old. The only source that knows is a camera pointed at the place, and today no agent can ask one.
+Is the road at Westminster Bridge blocked right now? How crowded is Piccadilly Circus? Is there a queue at the CNG pump, is anyone working at the site today? Maps show listings and reviews are weeks old. The only source that knows is a camera pointed at the place, and today no agent can ask one.
+
+The fleet is real cameras only: two opt-in phones in New Delhi, four Transport for London JamCams, four Hong Kong Transport Department cameras and a US National Park Service camera at Yellowstone. Public cameras are released as open data by their publishers and join with just a snapshot URL (`scripts/real-fleet.mjs`).
 
 ## What Spotcheck does
 
@@ -144,7 +146,7 @@ Or a plain script that finds the router through ENS and refuses to pay more than
 ```sh
 curl -O https://spotcheck.adilhusain.dev/ask.mjs
 npm i viem @x402/fetch @x402/hedera @hiero-ledger/sdk
-HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=<testnet ECDSA key> node ask.mjs "Is the EV charger at Connaught Place free?"
+HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=<testnet ECDSA key> node ask.mjs "Is the traffic moving at Piccadilly Circus?"
 ```
 
 USDC buyers: `POST https://spotcheck-api.adilhusain.dev/api/v1/ask` with `{"camera": "phone-1", "question": "describe"}`, $0.02, also listed on h402.

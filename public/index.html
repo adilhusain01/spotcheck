@@ -17,9 +17,9 @@
 <link rel="preload" href="/fonts/instrument-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/hero-ev.jpg" as="image">
 <link rel="stylesheet" href="/tokens.css?v=11">
-<link rel="stylesheet" href="/landing.css?v=12">
+<link rel="stylesheet" href="/landing.css?v=17">
 <link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css">
-<link rel="stylesheet" href="/globe.css?v=12">
+<link rel="stylesheet" href="/globe.css?v=13">
 <script src="/config.js?v=11"></script>
 </head>
 <body class="grain">
@@ -42,7 +42,7 @@
   <div class="frame hero-grid">
     <div class="hero-words">
       <h1 id="hero-title">See any place <em>right now.</em></h1>
-      <p class="lede">See what is happening at a place right now: how crowded it is, whether the road is blocked, how the traffic looks, what work is being done. People opt in to share a view from a spare phone or a camera already on the wall, and agents pay a few cents per live answer over x402 on Hedera. Every view shows a preview still, so an agent knows what it is paying to see.</p>
+      <p class="lede">Live crowding, traffic and blockages at real places. AI agents pay a few cents per answer from opt-in phones and public cameras, over x402 on Hedera.</p>
       <div class="keys">
         <a class="key lamp" href="/dashboard/">Open the app</a>
         <a class="key line" href="#agents">Use it from your agent</a>
@@ -101,8 +101,8 @@
     <h2 id="plain-title">In plain words.</h2>
     <ol class="plain-steps">
       <li><span class="n">1</span><h3>An AI agent has a question about a real place.</h3><p>"Is anything blocking Westminster Bridge right now?"</p></li>
-      <li><span class="n">2</span><h3>It pays a camera there a few cents.</h3><p>The camera is a spare phone someone opted in, or a public camera a city already publishes. Phone owners get paid for every answer.</p></li>
-      <li><span class="n">3</span><h3>The phone takes one photo and answers, with proof.</h3><p>The answer is signed and logged on Hedera. A camera caught lying is dropped.</p></li>
+      <li><span class="n">2</span><h3>It pays a camera there a few cents.</h3><p>A spare phone someone opted in, or a public city camera.</p></li>
+      <li><span class="n">3</span><h3>The camera answers, with proof.</h3><p>Signed and logged on Hedera.</p></li>
     </ol>
     <h3 class="built-title">Built on</h3>
     <ul class="built">
@@ -122,7 +122,7 @@
     <p class="sub">Read live from the router's Hedera account and the cameras' ENS records.</p>
     <dl class="figures" id="figures">
       <div><dt>Answers sold</dt><dd id="f-sales">…</dd></div>
-      <div><dt>Router profit</dt><dd><span id="f-profit">…</span><small>HBAR</small></dd></div>
+      <div><dt>Router profit</dt><dd><span id="f-profit">…</span><small id="f-profit-unit">HBAR</small></dd></div>
       <div><dt>Cameras on spotcheck.eth</dt><dd id="f-cams">…</dd></div>
       <div><dt>Paid by outside agents</dt><dd><span id="f-outside">…</span><small id="f-outside-unit">HBAR</small></dd></div>
     </dl>
@@ -135,11 +135,11 @@
     <h2 id="how-title">One question, five steps.</h2>
     <p class="sub">What happens between an agent asking and an agent knowing.</p>
     <ol class="steps">
-      <li><span class="n">1</span><div><h3>Find</h3><p>The agent reads spotcheck.eth and picks a camera from its records.</p><p class="tech">ENSv2 on Sepolia · agent-context · agent-endpoint[web]</p></div></li>
-      <li><span class="n">2</span><div><h3>Pay</h3><p>It pays the router, and the router pays the camera, each over x402.</p><p class="tech">exact scheme · hedera:testnet · HBAR</p></div></li>
-      <li><span class="n">3</span><div><h3>Look</h3><p>The camera reads a fresh frame and answers the question, or says what it sees. It counts people and never says who they are.</p><p class="tech">one frame per paid question</p></div></li>
-      <li><span class="n">4</span><div><h3>Prove</h3><p>The camera signs the answer with its own key and logs it, with the frame's hash, to a Hedera topic. Buy the frame too and you can check it is the picture that was signed.</p><p class="tech">HCS topic 0.0.11753322 · frame +0.01 HBAR where the owner allows</p></div></li>
-      <li><span class="n">5</span><div><h3>Prune</h3><p>The router checks cameras with a code only it knows. A liar is dropped on ENS and its bond refunds the agents it misled.</p><p class="tech">0.5 HBAR bond per camera</p></div></li>
+      <li><span class="n">1</span><div><h3>Find</h3><p>Pick a camera from spotcheck.eth.</p><p class="tech">ENSv2 on Sepolia · agent-context · agent-endpoint[web]</p></div></li>
+      <li><span class="n">2</span><div><h3>Pay</h3><p>Agent pays router, router pays camera.</p><p class="tech">exact scheme · hedera:testnet · HBAR</p></div></li>
+      <li><span class="n">3</span><div><h3>Look</h3><p>One fresh frame, one answer. People are counted, never described.</p><p class="tech">one frame per paid question</p></div></li>
+      <li><span class="n">4</span><div><h3>Prove</h3><p>Signed by the camera, logged on Hedera with the frame's hash.</p><p class="tech">HCS topic 0.0.11753322 · frame +0.01 HBAR where the owner allows</p></div></li>
+      <li><span class="n">5</span><div><h3>Prune</h3><p>Liars are caught, dropped from ENS and their bond refunds askers.</p><p class="tech">0.5 HBAR bond per camera</p></div></li>
     </ol>
   </div>
 </section>
@@ -147,7 +147,7 @@
 <section class="sec" id="flow" aria-labelledby="flow-title">
   <div class="frame">
     <h2 id="flow-title">How the money and the data move.</h2>
-    <p class="sub">Every arrow is a real call. Payments settle on Hedera, names live on ENS, and every answer is logged where anyone can check it.</p>
+    <p class="sub">Every arrow is a real call.</p>
     <figure class="dfd">
       <svg viewBox="0 0 1100 540" role="img" aria-labelledby="dfd-t dfd-d">
         <title id="dfd-t">Spotcheck data flow</title>
@@ -232,28 +232,30 @@
 <section class="sec" aria-labelledby="places-title">
   <div class="frame">
     <h2 id="places-title">Any place with a camera.</h2>
-    <p class="sub">A kind of place is a few lines of data: the questions and what the answer must say. Every camera also answers the open one: what can you see right now?</p>
+    <p class="sub">Roads and parks are live today. The rest are ready for their first camera.</p>
     <ul class="places" id="places">
-      <li data-kind="road"><h3>Roads and junctions</h3><p>How is the traffic? Is anything blocked? How crowded is it?</p><span class="live"></span></li>
-      <li data-kind="ev-charger"><h3>EV chargers</h3><p>Is the charger working and free right now?</p><span class="live"></span></li>
-      <li data-kind="fuel-queue"><h3>CNG and fuel pumps</h3><p>How long is the queue right now?</p><span class="live"></span></li>
-      <li data-kind="parking"><h3>Parking</h3><p>Are there free spots?</p><span class="live"></span></li>
-      <li data-kind="shop-queue"><h3>Shops and counters</h3><p>Is it open, and how many people are waiting?</p><span class="live"></span></li>
-      <li data-kind="construction-site"><h3>Construction sites</h3><p>Is work happening on site right now?</p><span class="live"></span></li>
-      <li data-kind="loading-dock"><h3>Warehouse docks</h3><p>How many trucks are waiting for a dock?</p><span class="live"></span></li>
+      <li data-kind="road"><img src="https://spotcheck-api.adilhusain.dev/api/preview/london-westminster-1.jpg" alt="Live still from the Westminster Bridge traffic camera" loading="lazy"><div><h3>Roads and junctions</h3><p>Traffic, blockages, crowding.</p><span class="live"></span></div></li>
+      <li data-kind="ev-charger"><img src="/places/ev.jpg" alt="Cars at a charging station in Lysekil" loading="lazy"><div><h3>EV chargers</h3><p>Is the charger working and free?</p></div></li>
+      <li data-kind="fuel-queue"><img src="/places/fuel.jpg" alt="A fuel station forecourt in Kłodzko" loading="lazy"><div><h3>CNG and fuel pumps</h3><p>How long is the queue?</p></div></li>
+      <li data-kind="parking"><img src="/places/parking.jpg" alt="Aerial view of a car park" loading="lazy"><div><h3>Parking</h3><p>Are there free spots?</p></div></li>
+      <li data-kind="shop-queue"><img src="/places/shop.jpg" alt="Checkout lines at a supermarket in Shenzhen" loading="lazy"><div><h3>Shops and counters</h3><p>How many people are waiting?</p></div></li>
+      <li data-kind="construction-site"><img src="/places/site.jpg" alt="Aerial view of a construction site in Cardiff" loading="lazy"><div><h3>Construction sites</h3><p>Is work happening on site?</p></div></li>
+      <li data-kind="loading-dock"><img src="/places/dock.jpg" alt="Trucks at warehouse loading docks" loading="lazy"><div><h3>Warehouse docks</h3><p>How many trucks are waiting?</p></div></li>
+      <li data-kind="anywhere"><img src="https://spotcheck-api.adilhusain.dev/api/preview/yellowstone-north-1.jpg" alt="Live still from the Yellowstone North Entrance camera" loading="lazy"><div><h3>Anywhere</h3><p>What can you see right now?</p><span class="live"></span></div></li>
     </ul>
+    <p class="credit">Live stills: TfL JamCams (Powered by TfL Open Data) and the US National Park Service. Photos from Wikimedia Commons by W.carter (CC BY-SA 4.0), Jacek Halicki (CC BY-SA 4.0), Gabriel Picard (CC BY-SA 4.0), Daniel Case (CC BY-SA 3.0), the National Assembly for Wales (attribution) and Robert Yarnall Richie (no known restrictions).</p>
   </div>
 </section>
 
-<section class="sec" aria-labelledby="rules-title">
+<section class="sec dark" aria-labelledby="rules-title">
   <div class="frame">
     <h2 id="rules-title">What it will not do.</h2>
     <p class="sub">Each rule is enforced in the code, and each was tested on testnet.</p>
     <ul class="rules">
-      <li><h3>Charge for nothing</h3><p>If no camera answers, the payment never settles.</p></li>
-      <li><h3>Pass off an old frame</h3><p>A snapshot older than two minutes is refused, and each answer carries its frame's time.</p></li>
-      <li><h3>Say who anyone is</h3><p>Answers count people and never describe them.</p></li>
-      <li><h3>Trust a camera blindly</h3><p>Spot checks catch cameras that make answers up, and their bond pays back the askers.</p></li>
+      <li><svg class="ri" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 8.5 7 7M15.5 8.5l-7 7"/></svg><h3>Charge for nothing</h3><p>If no camera answers, the payment never settles.</p></li>
+      <li><svg class="ri" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 8.5 7 7M15.5 8.5l-7 7"/></svg><h3>Pass off an old frame</h3><p>A snapshot older than two minutes is refused, and each answer carries its frame's time.</p></li>
+      <li><svg class="ri" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 8.5 7 7M15.5 8.5l-7 7"/></svg><h3>Say who anyone is</h3><p>Answers count people and never describe them.</p></li>
+      <li><svg class="ri" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 8.5 7 7M15.5 8.5l-7 7"/></svg><h3>Trust a camera blindly</h3><p>Spot checks catch cameras that make answers up, and their bond pays back the askers.</p></li>
     </ul>
   </div>
 </section>
@@ -261,13 +263,13 @@
 <section class="sec" id="agents" aria-labelledby="agents-title">
   <div class="frame">
     <h2 id="agents-title">Use it from your agent.</h2>
-    <p class="sub">Your key stays on your machine. The client refuses to pay more than 0.1 HBAR for one answer.</p>
+    <p class="sub">Your key stays on your machine. Never more than 0.1 HBAR an answer.</p>
     <div class="tabs" role="tablist" aria-label="Ways to connect">
       <button role="tab" aria-selected="true" aria-controls="tab-mcp" id="t-mcp">MCP</button>
       <button role="tab" aria-selected="false" aria-controls="tab-node" id="t-node" tabindex="-1">Node script</button>
     </div>
     <div class="panel" role="tabpanel" id="tab-mcp" aria-labelledby="t-mcp">
-      <p>Three tools for any MCP client: <span class="mono">list_cameras</span>, <span class="mono">ask_camera</span> and <span class="mono">ask_anything</span>. Ask a camera <span class="mono">describe</span> to hear what it sees, and set <span class="mono">frame</span> to get the picture back, checked against the signed hash.</p>
+      <p><span class="mono">list_cameras</span>, <span class="mono">ask_camera</span>, <span class="mono">ask_anything</span>.</p>
       <div class="code"><button class="copy" aria-label="Copy the install commands">Copy</button><pre><code>curl -O https://spotcheck.adilhusain.dev/mcp.mjs
 npm i viem @x402/fetch @x402/hedera @hiero-ledger/sdk @modelcontextprotocol/sdk zod</code></pre></div>
       <div class="code"><button class="copy" aria-label="Copy the MCP config">Copy</button><pre><code>{
@@ -281,7 +283,7 @@ npm i viem @x402/fetch @x402/hedera @hiero-ledger/sdk @modelcontextprotocol/sdk 
 }</code></pre></div>
     </div>
     <div class="panel" role="tabpanel" id="tab-node" aria-labelledby="t-node" hidden>
-      <p>One file. It reads the router's address from ENS, pays and prints the signed answer.</p>
+      <p>Finds the router on ENS, pays, prints the signed answer.</p>
       <div class="code"><button class="copy" aria-label="Copy the script commands">Copy</button><pre><code>curl -O https://spotcheck.adilhusain.dev/ask.mjs
 npm i viem @x402/fetch @x402/hedera @hiero-ledger/sdk
 HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=&lt;testnet key&gt; node ask.mjs "Is the EV charger at Connaught Place free?"
@@ -294,11 +296,11 @@ HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=&lt;testnet key&gt; node ask.mjs ev-cp-1 desc
 <section class="sec" id="cameras" aria-labelledby="cams-title">
   <div class="frame">
     <h2 id="cams-title">Add a camera.</h2>
-    <p class="sub">A phone, or a CCTV camera that is already on the wall. Each one earns per answer.</p>
+    <p class="sub">A phone, or a camera already on the wall.</p>
     <ul class="rules three">
-      <li><h3>A spare Android phone</h3><p>Install the app, type the camera name, the pairing code and your Hedera account, and leave it facing the place. Every paid answer lands on your account.</p><p class="tech"><a href="/spotcheck-camera.apk" download>spotcheck-camera.apk</a> · Android 8 or newer</p></li>
-      <li><h3>CCTV on the site network</h3><p>A spare laptop or old phone runs the bridge. It reads the recorder only when a paid question arrives and connects out, so no ports open.</p><p class="tech">node cctv-bridge.mjs &lt;label&gt; &lt;code&gt; rtsp://…</p></li>
-      <li><h3>CCTV that uploads by FTP</h3><p>The camera sends a snapshot every five seconds and needs nothing else on site.</p><p class="tech">timing snapshot · upload to FTP</p></li>
+      <li><h3>A spare Android phone</h3><p>Install the app, pair it, point it at the place. Paid per answer.</p><p class="tech"><a href="/spotcheck-camera.apk" download>spotcheck-camera.apk</a> · Android 8 or newer</p></li>
+      <li><h3>CCTV on the site network</h3><p>A small bridge reads the recorder only when someone pays. No open ports.</p><p class="tech">node cctv-bridge.mjs &lt;label&gt; &lt;code&gt; rtsp://…</p></li>
+      <li><h3>CCTV that uploads by FTP</h3><p>Snapshots every five seconds. Nothing else on site.</p><p class="tech">timing snapshot · upload to FTP</p></li>
     </ul>
   </div>
 </section>
@@ -316,9 +318,9 @@ HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=&lt;testnet key&gt; node ask.mjs ev-cp-1 desc
   </div>
 </footer>
 
-<script src="/landing.js?v=11"></script>
+<script src="/landing.js?v=18"></script>
 <script src="/vendor/maplibre/maplibre-gl.js"></script>
-<script src="/globe.js?v=12"></script>
+<script src="/globe.js?v=13"></script>
 <script>mountGlobe(document.getElementById("globe-el"), { scrollZoom: false });</script>
 </body>
 </html>

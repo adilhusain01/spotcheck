@@ -5,7 +5,9 @@
 .globe .maplibregl-ctrl-group { background: #1b2428; }
 .globe .maplibregl-ctrl-group button + button { border-top-color: #2c383d; }
 .globe .maplibregl-ctrl-icon { filter: invert(1); }
-.globe-pin { width: 26px; height: 26px; border-radius: 8px; border: 2px solid #eef0ec; background: #6b777c; padding: 0; cursor: pointer; display: grid; place-items: center; }
+.globe-pin { width: 34px; height: 34px; border-radius: 10px; border: 2px solid #eef0ec; background: #6b777c; padding: 0; cursor: pointer; overflow: hidden; }
+.globe-pin img { display: block; width: 100%; height: 100%; }
+.globe-pin.off { filter: grayscale(1) opacity(.7); }
 .globe-pop .kind { font-size: 12px; opacity: .7; }
 .globe-pin.live { box-shadow: 0 0 0 6px rgb(47 158 91 / .28), 0 0 18px 4px rgb(47 158 91 / .5); }
 .globe-pin.live { background: #2f9e5b; }

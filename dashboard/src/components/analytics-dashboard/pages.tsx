@@ -1,6 +1,7 @@
 "use client";
 
 import { RetakeStill } from "@/components/spotcheck-pages";
+import { useSpotcheck } from "@/spotcheck-store";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { ACCENTS, useDashboard, type AnalyticsDashboardAccent } from "./context";
 import type { AnalyticsActivity, AnalyticsKpi, AnalyticsKpiIcon, AnalyticsPerson, AnalyticsPrStatus, AnalyticsPullRequest, AnalyticsRepository } from "./data";
@@ -304,13 +305,16 @@ function RepoCard({ repo, index, starred, onStar }: { repo: AnalyticsRepository;
   const peak = Math.max(1, ...repo.activity);
   const VisIcon = repo.visibility === "Offline" ? LockIcon : GlobeIcon;
   const stars = repo.stars + (starred ? 1 : 0);
+  const { navigate } = useDashboard();
+  const { pick } = useSpotcheck();
+  const ask = () => { pick(name); navigate("ask"); };
 
   return (
     <li className="card repo enter" style={{ "--i": 3 + index * 0.35 } as CSSProperties}>
-      <div className="sc-still">
+      <button type="button" className="sc-still sc-still-link press" onClick={ask} aria-label={`Ask ${repo.description}`}>
         {repo.image ? <img src={repo.image} alt={`Preview still of ${repo.description}`} loading="lazy" /> : <span>No preview yet. It is taken the first time the camera connects.</span>}
-        <span className="sc-still-tag">Preview still</span>
-      </div>
+        <span className="sc-still-tag">Ask this camera</span>
+      </button>
       {repo.publisher ? <p className="field-hint">Public feed: {repo.publisher}</p> : <RetakeStill label={repo.name.replace(/^.*\//, "")} online={repo.visibility === "Live"} />}
       <div className="repo-head">
         <VisIcon size={15} strokeWidth={1.8} className="repo-vis-icon" />
