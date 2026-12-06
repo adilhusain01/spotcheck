@@ -8,36 +8,44 @@
   const words = { live: "Live now", off: "Offline", pruned: "Pruned for lying" };
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Dark globe, no labels: land is drawn as small shaded spheres from a precomputed dot grid (Natural Earth land).
   const STYLE = {
     version: 8,
     projection: { type: "globe" },
-    sources: {
-      osm: {
-        type: "raster", tileSize: 256, maxzoom: 19,
-        tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      },
-    },
+    sources: { land: { type: "geojson", data: "/land-dots.json" } },
     layers: [
-      { id: "space", type: "background", paint: { "background-color": "#eef0ec" } },
-      { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.45, "raster-contrast": 0.05 } },
+      { id: "ocean", type: "background", paint: { "background-color": "#141a1d" } },
+      { id: "land", type: "symbol", source: "land", layout: {
+        "icon-image": "sphere", "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-pitch-alignment": "map",
+        "icon-size": ["interpolate", ["exponential", 2], ["zoom"], 0, 0.16, 3, 0.42, 6, 1.6],
+      } },
     ],
-    sky: { "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.6, 5, 0] },
+    sky: { "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.35, 5, 0], "sky-color": "#0b0f11", "horizon-color": "#26343a", "fog-color": "#0b0f11" },
   };
 
+  // One small sphere, lit from the top left, drawn once on a canvas.
+  function sphere() {
+    const n = 32, c = document.createElement("canvas"); c.width = c.height = n;
+    const g = c.getContext("2d"), r = g.createRadialGradient(n * 0.36, n * 0.34, 1, n / 2, n / 2, n / 2);
+    r.addColorStop(0, "#e8eeec"); r.addColorStop(0.55, "#8a979c"); r.addColorStop(1, "#3c474c");
+    g.fillStyle = r; g.beginPath(); g.arc(n / 2, n / 2, n / 2 - 1, 0, Math.PI * 2); g.fill();
+    return g.getImageData(0, 0, n, n);
+  }
+
   window.mountGlobe = function mountGlobe(el, opts = {}) {
-    const askHref = opts.askHref ?? ((label) => `/app#${encodeURIComponent(label)}`);
+    const askHref = opts.askHref ?? ((label) => `/dashboard/#${encodeURIComponent(label)}`);
     const map = new maplibregl.Map({
-      container: el, style: STYLE, center: [78.5, 22], zoom: el.clientWidth > 700 ? 2.3 : 1.6, minZoom: 0.8, maxZoom: 17,
-      attributionControl: { compact: true }, cooperativeGestures: !!opts.cooperative,
+      container: el, style: STYLE, center: [78.5, 22], zoom: el.clientWidth > 900 ? 2.1 : 1.4, minZoom: 0.8, maxZoom: 6.5,
+      attributionControl: { compact: true }, scrollZoom: opts.scrollZoom !== false,
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    map.on("styleimagemissing", (e) => { if (e.id === "sphere" && !map.hasImage("sphere")) map.addImage("sphere", sphere(), { pixelRatio: 2 }); });
 
     const markers = {};
     function select(label) {
       const m = markers[label];
       if (!m) return;
-      map.flyTo({ center: m.getLngLat(), zoom: 13, duration: reduceMotion ? 0 : 1800, essential: true });
+      map.flyTo({ center: m.getLngLat(), zoom: 5.5, duration: reduceMotion ? 0 : 1800, essential: true });
       if (!m.getPopup().isOpen()) m.togglePopup();
       opts.onSelect?.(label);
     }

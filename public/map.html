@@ -4,42 +4,42 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spotcheck cameras map</title>
 <meta name="description" content="Every Spotcheck camera on ENS, on a map: where it is, whether it is live, what it answers and what it costs.">
-<meta name="theme-color" content="#eef0ec">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/tokens.css">
-<link rel="stylesheet" href="/style.css">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/favicon.svg?v=10" type="image/svg+xml">
+<link rel="stylesheet" href="/tokens.css?v=10">
+<link rel="stylesheet" href="/style.css?v=10">
 <link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css">
-<link rel="stylesheet" href="/globe.css">
-<script src="/config.js"></script>
+<link rel="stylesheet" href="/globe.css?v=10">
+<script src="/config.js?v=10"></script>
 <style>
   body { min-height: 100svh; display: flex; flex-direction: column; }
   .maplayout { flex: 1; display: grid; grid-template-columns: 360px 1fr; min-height: 0; }
   .side { border-right: 1px solid var(--rule); overflow: auto; padding: 20px var(--x) 24px; }
-  .side h1 { font: 700 30px/1.05 var(--display); letter-spacing: -.02em; margin: 0 0 8px; }
+  .side h1 { font: 600 30px/1.05 var(--display); letter-spacing: -.02em; margin: 0 0 8px; }
   .side p { color: var(--soft-ink); font-size: 14px; margin: 0 0 16px; }
-  .cam { display: block; width: 100%; text-align: left; background: none; border: 1.5px solid var(--rule); border-radius: 8px; padding: 12px; margin-bottom: 10px; cursor: pointer; font: inherit; color: var(--ink); }
+  .cam { display: block; width: 100%; text-align: left; background: #fff; border: 0; box-shadow: inset 0 0 0 1px rgb(24 24 27 / .075); border-radius: 10px; padding: 12px; margin-bottom: 10px; cursor: pointer; font: inherit; color: var(--ink); }
   .cam:hover, .cam.on { border-color: var(--ink); }
   .cam b { display: block; font: 600 15px/1.3 var(--body); }
   .cam small { display: block; color: var(--soft-ink); font-size: 13px; margin-top: 4px; }
   .cam .ens { font: 400 12px var(--mono); color: var(--muted); margin-top: 6px; }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: #a9b3b8; }
   .dot.live { background: #2f9e5b; } .dot.pruned { background: var(--signal); }
-  #map { min-height: 420px; background: #e4e7e2; }
+  #map { min-height: 420px; }
   @media (max-width: 760px) { .maplayout { grid-template-columns: 1fr; grid-template-rows: 55svh auto; } #map { order: -1; } .side { border-right: 0; } }
 </style>
 </head>
 <body>
-<header class="appbar"><div class="in"><a class="mark" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="3.2"/></svg>Spotcheck</a><nav aria-label="App"><a href="/app">Ask a camera</a><a href="/SKILL.md">For agents</a><a href="/#cameras">Add a camera</a></nav></div></header>
+<header class="appbar"><div class="in"><a class="mark" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="3.2"/></svg>Spotcheck</a><nav aria-label="App"><a href="/dashboard/">Ask a camera</a><a href="/SKILL.md">For agents</a><a href="/#cameras">Add a camera</a></nav></div></header>
 <main class="maplayout">
   <aside class="side">
     <h1>Every camera, on the globe.</h1>
     <p>Read straight from ENS: each camera is a name under <span class="mono">spotcheck.eth</span> with its place, price and Hedera account. Drag the globe, zoom in, and click a green camera to ask it.</p>
     <div id="list" aria-live="polite">Loading cameras...</div>
   </aside>
-  <div id="map" role="region" aria-label="Map of cameras"></div>
+  <div id="map" class="globe" role="region" aria-label="Map of cameras"></div>
 </main>
 <script src="/vendor/maplibre/maplibre-gl.js"></script>
-<script src="/globe.js"></script>
-<script src="/map.js"></script>
+<script src="/globe.js?v=10"></script>
+<script src="/map.js?v=10"></script>
 </body>
 </html>

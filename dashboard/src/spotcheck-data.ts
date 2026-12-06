@@ -1,0 +1,177 @@
+// Live Spotcheck data in the shape the dashboard block expects: cameras stand in for people and repositories,
+// paid answers for pull requests. Everything comes from the server's ENS read, the router's books and the
+// Hedera topic, so the numbers match HashScan.
+import type { AnalyticsDashboardData, AnalyticsKpi, AnalyticsPullRequest } from "@/components/analytics-dashboard/data";
+
+export const API = "https://spotcheck-api.adilhusain.dev";
+export const SITE = "https://spotcheck.adilhusain.dev";
+export const TOPIC = "0.0.11753322";
+const MIRROR = "https://testnet.mirrornode.hedera.com/api/v1";
+const COLORS = ["#4c9bff", "#2fd0b5", "#f2b54a", "#9d8df5", "#f08a3c", "#e2689b", "#7ccf5b"];
+
+export type Camera = {
+  label: string; name: string; vertical: string; place: string; lat: number; lng: number; price: string;
+  hedera: string; status: string; frames: boolean; score: number; online: boolean;
+  questions: { id: string; label: string }[];
+};
+export type Stats = {
+  router: string; balanceTinybars: number; earnedTinybars: number; spentTinybars: number; profitTinybars: number;
+  outsideEarnedTinybars: number; outsideUsdcMicro: number; outsideBuyers: number; sales: number; purchases: number; hashscan: string;
+};
+type Msg = { at: Date; seq: number; body: Record<string, any> };
+
+export const hbar = (t: number | string) => (Number(t) / 1e8).toFixed(2);
+const short = (name?: string) => String(name ?? "").replace(/\.spotcheck\.eth$/, "");
+const day = 86_400_000;
+
+// A camera has no face, so each gets a small lens mark in its own colour.
+function lens(color: string) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="${color}"/><path d="M11 15v-4h4M25 11h4v4M29 25v4h-4M15 29h-4v-4" fill="none" stroke="#0b0f11" stroke-width="2.4"/><circle cx="20" cy="20" r="4.5" fill="#0b0f11"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+function ago(at: Date) {
+  const m = Math.max(0, Math.round((Date.now() - at.getTime()) / 60000));
+  if (m < 1) return "now";
+  if (m < 60) return `${m}m`;
+  if (m < 1440) return `${Math.round(m / 60)}h`;
+  return `${Math.round(m / 1440)}d`;
+}
+
+async function topicMessages(pages = 3): Promise<Msg[]> {
+  const out: Msg[] = [];
+  let url: string | null = `${MIRROR}/topics/${TOPIC}/messages?limit=100&order=desc`;
+  for (let i = 0; i < pages && url; i++) {
+    const page: any = await fetch(url).then((r) => r.json());
+    for (const m of page.messages ?? []) {
+      try {
+        out.push({ at: new Date(Number(m.consensus_timestamp.split(".")[0]) * 1000), seq: m.sequence_number, body: JSON.parse(atob(m.message)) });
+      } catch { /* not ours */ }
+    }
+    url = page.links?.next ? `https://testnet.mirrornode.hedera.com${page.links.next}` : null;
+  }
+  return out;
+}
+
+function sceneOf(answer: any) {
+  if (!answer || typeof answer !== "object") return String(answer ?? "No answer");
+  if (answer.scene) return answer.scene;
+  const parts: string[] = [];
+  for (const [k, v] of Object.entries(answer)) {
+    if (k === "confidence" || v === null || v === undefined) continue;
+    const name = k.replace(/_/g, " ");
+    if (v === true) parts.push(name);
+    else if (v === false) parts.push(`no ${name}`);
+    else if (Array.isArray(v)) { if (v.length) parts.push(`${name}: ${v.join(", ")}`); }
+    else parts.push(`${name}: ${v}`);
+  }
+  if (!parts.length) return "Camera couldn't tell from the photo";
+  const s = parts.join(" · ");
+  return s[0].toUpperCase() + s.slice(1);
+}
+
+export async function loadSpotcheck(): Promise<{ data: AnalyticsDashboardData; cameras: Camera[]; stats: Stats }> {
+  const [{ cameras }, stats, msgs] = await Promise.all([
+    fetch(`${API}/api/cameras`).then((r) => r.json()) as Promise<{ cameras: Camera[] }>,
+    fetch(`${API}/api/stats`).then((r) => r.json()) as Promise<Stats>,
+    topicMessages().catch(() => [] as Msg[]),
+  ]);
+  const color = new Map(cameras.map((c, i) => [c.label, COLORS[i % COLORS.length]]));
+  const answers = msgs.filter((m) => m.body.kind === "answer");
+  const sales = msgs.filter((m) => m.body.kind === "sale");
+  const checks = msgs.filter((m) => m.body.kind === "spotcheck" || m.body.kind === "prune");
+
+  // Two ranges: today in 2-hour steps, and the last seven days.
+  const today0 = new Date(); today0.setHours(0, 0, 0, 0);
+  const days = Array.from({ length: 7 }, (_, i) => new Date(today0.getTime() - (6 - i) * day));
+  const live = cameras.filter((c) => c.online && c.status !== "pruned").length;
+  const usdc = (stats.outsideUsdcMicro ?? 0) / 1e6;
+  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+  const pct = (a: number[]) => { const half = Math.floor(a.length / 2), h = sum(a.slice(0, half)), t = sum(a.slice(half)); return h ? Math.round(((t - h) / h) * 100) : t ? 100 : 0; };
+
+  function build(starts: Date[], step: number, labels: string[]) {
+    const idx = (at: Date) => starts.findIndex((d) => at >= d && at.getTime() < d.getTime() + step);
+    const count = (list: Msg[], pick?: (m: Msg) => boolean) => starts.map((_, i) => list.filter((m) => (!pick || pick(m)) && idx(m.at) === i).length);
+    const inRange = (m: Msg) => idx(m.at) >= 0;
+    const series: Record<string, number[]> = {};
+    const lines: Record<string, { added: number; removed: number }> = {};
+    for (const c of cameras) {
+      series[c.label] = count(answers, (m) => short(m.body.camera) === c.label);
+      lines[c.label] = {
+        added: answers.filter((m) => inRange(m) && short(m.body.camera) === c.label).length,
+        removed: checks.filter((m) => inRange(m) && short(m.body.camera) === c.label && (m.body.verdict === "fail" || m.body.kind === "prune")).length,
+      };
+    }
+    const salesPer = count(sales);
+    const profitPer = starts.map((_, i) => sales.filter((m) => idx(m.at) === i).reduce((a, m) => a + Number(m.body.earned ?? 0) - Number(m.body.spent ?? 0), 0) / 1e8);
+    const camsPer = starts.map((_, i) => new Set(answers.filter((m) => idx(m.at) === i).map((m) => m.body.camera)).size);
+    const kpis: AnalyticsKpi[] = [
+      { id: "sales", label: "Answers sold", icon: "commit", value: String(stats.sales), delta: pct(salesPer), spark: salesPer },
+      { id: "profit", label: "Router profit", icon: "merge", value: `${hbar(stats.profitTinybars)} ℏ`, delta: pct(profitPer), spark: profitPer },
+      { id: "outside", label: "Paid by outside agents", icon: "pull", value: usdc ? `$${usdc.toFixed(2)}` : `${hbar(stats.outsideEarnedTinybars)} ℏ`, delta: stats.outsideBuyers * 100, spark: starts.map((_, i) => (i === starts.length - 1 ? stats.outsideBuyers : 0)) },
+      { id: "live", label: "Cameras answering", icon: "clock", value: `${live}/${cameras.length}`, delta: pct(camsPer), spark: camsPer },
+    ];
+    return { kpis, activity: { labels, series, lines } };
+  }
+  const hours = Array.from({ length: 12 }, (_, i) => new Date(today0.getTime() + i * 2 * 3_600_000));
+  const todayData = build(hours, 2 * 3_600_000, hours.map((d) => d.toLocaleTimeString(undefined, { hour: "numeric" })));
+  const weekData = build(days, day, days.map((d) => d.toLocaleDateString(undefined, { weekday: "short" })));
+  const perDay = (list: Msg[]) => days.map((d) => list.filter((m) => m.at >= d && m.at.getTime() < d.getTime() + day).length);
+
+  const pullRequests: AnalyticsPullRequest[] = [];
+  for (const m of [...answers, ...checks].sort((a, b) => b.seq - a.seq).slice(0, 40)) {
+    const label = short(m.body.camera ?? "");
+    const cam = cameras.find((c) => c.label === label);
+    const sale = sales.find((s) => short(s.body.camera) === label && s.seq > m.seq && s.seq - m.seq < 4);
+    const isAnswer = m.body.kind === "answer";
+    const a = m.body.answer ?? {};
+    pullRequests.push({
+      number: m.seq,
+      title: isAnswer ? sceneOf(a) : m.body.kind === "prune" ? `${label} pruned on ENS for lying` : `Spot check: card showed ${m.body.expected ?? "?"}, camera said ${m.body.seen ?? "nothing"}`,
+      author: label,
+      status: isAnswer ? { kind: "merged", label: "Paid answer" } : m.body.kind === "prune" || m.body.verdict === "fail" ? { kind: "open", label: m.body.kind === "prune" ? "Pruned" : "Failed check" } : { kind: "review", label: "Spot check" },
+      repository: cam?.place ?? label,
+      opened: m.at.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }),
+      age: ago(m.at),
+      today: m.at >= today0,
+      additions: sale ? Number(sale.body.earned) / 1e6 : 0,
+      deletions: sale ? Number(sale.body.spent) / 1e6 : 0,
+      comments: Array.isArray(a.things) ? a.things.length : 0,
+      problem: isAnswer ? [
+        sceneOf(a),
+        ...(Array.isArray(a.things) && a.things.length ? [`Things in view: ${a.things.join(", ")}.`] : []),
+        ...(a.people_count !== undefined ? [`People in view: ${a.people_count}. People are counted, never described.`] : []),
+        ...(a.confidence !== undefined ? [`Confidence ${Math.round(a.confidence * 100)}%.`] : []),
+      ] : [`The router paid ${label} to read a code only the router knows. Verdict: ${m.body.verdict ?? m.body.kind}.`],
+      approach: [
+        `Logged to Hedera topic \`${TOPIC}\` as message #${m.seq}.`,
+        ...(m.body.frameHash ? [`Photo SHA-256 \`${String(m.body.frameHash).slice(0, 16)}…\`, signed by the camera's own Hedera key.`] : []),
+        ...(sale ? [`Asker paid the router ${hbar(sale.body.earned)} HBAR; the router paid the camera ${hbar(sale.body.spent)} HBAR${sale.body.cameraPaymentTx ? ` in \`${sale.body.cameraPaymentTx}\`` : ""}.`] : []),
+      ],
+    });
+  }
+
+  const data: AnalyticsDashboardData = {
+    people: cameras.map((c) => ({ handle: c.label, avatar: lens(color.get(c.label)!), color: color.get(c.label)!, role: c.place })),
+    ranges: [
+      { id: "today", label: "Today", caption: `${today0.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })} · Hedera testnet` },
+      { id: "week", label: "Week", caption: `${days[0].toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${days[6].toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · Hedera testnet` },
+    ],
+    kpis: { today: todayData.kpis, week: weekData.kpis },
+    activity: { today: todayData.activity, week: weekData.activity },
+    repositories: cameras.map((c) => {
+      const mine = answers.filter((m) => short(m.body.camera) === c.label);
+      const last = mine[0]?.at;
+      return {
+        name: `spotcheck.eth/${c.label}`, description: c.place, language: c.vertical, languageColor: color.get(c.label)!,
+        visibility: c.status === "pruned" ? "Pruned" : c.online ? "Live" : "Offline",
+        openPrs: c.questions.length, stars: mine.length,
+        updated: last ? `Last answer ${ago(last)} ago` : "No answers yet",
+        updatedMinutes: last ? (Date.now() - last.getTime()) / 60000 : 1e9,
+        activity: perDay(mine),
+      };
+    }),
+    pullRequests,
+  };
+  return { data, cameras, stats };
+}

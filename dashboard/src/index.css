@@ -1,0 +1,41 @@
+html, body, #root { margin: 0; height: 100%; }
+body { background: #0b0f11; }
+.sc-loading { height: 100dvh; display: grid; place-items: center; color: #a9b3b8; font: 500 14px ui-monospace, monospace; background: #0b0f11; }
+
+/* Spotcheck pages inside the dashboard: same tokens as the block (currentColor, --accent). */
+.obsidian-analytics-dashboard .sc-two { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+@container analytics-dashboard (max-width: 900px) { .obsidian-analytics-dashboard .sc-two { grid-template-columns: 1fr; } }
+.sc-globe { width: 100%; background: radial-gradient(ellipse at 50% 45%, #1b2428 0%, #0b0f11 70%); }
+.sc-globe .maplibregl-ctrl-group { background: #1b2428; }
+.sc-globe .maplibregl-ctrl-icon { filter: invert(1); }
+.sc-pin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #eef0ec; background: #6b777c; padding: 0; cursor: pointer; }
+.sc-pin.live { background: #2f9e5b; box-shadow: 0 0 0 6px rgb(47 158 91 / .28), 0 0 18px 4px rgb(47 158 91 / .5); }
+.sc-pin.pruned { background: #d4541c; }
+.maplibregl-popup-content { border-radius: 12px; padding: 14px 16px; background: #161b1e; color: #eef0ec; font: 14px/1.4 inherit; }
+.maplibregl-popup-tip { border-top-color: #161b1e !important; border-bottom-color: #161b1e !important; }
+.sc-pop { display: grid; gap: 4px; }
+.sc-pop b { font-size: 16px; }
+.sc-pop .mono { font: 12px ui-monospace, monospace; color: #8c969b; }
+.sc-pop .st { font-size: 13px; color: #a9b3b8; }
+.sc-pop .btn { margin-top: 10px; justify-self: start; }
+.obsidian-analytics-dashboard select { width: 100%; font: inherit; color: inherit; background: transparent; border: 1px solid color-mix(in oklab, currentColor 18%, transparent); border-radius: 10px; padding: 9px 10px; }
+.sc-check { display: grid; grid-template-columns: auto 1fr; gap: 10px; font-size: 13px; opacity: .8; }
+.sc-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+.sc-answer { display: grid; grid-template-columns: minmax(0, 160px) 1fr; gap: 16px; margin-top: 18px; padding-top: 18px; border-top: 1px solid color-mix(in oklab, currentColor 12%, transparent); }
+.sc-answer:not(:has(img)) { grid-template-columns: 1fr; }
+.sc-answer img { width: 100%; border-radius: 10px; }
+.sc-big { font-size: 17px; line-height: 1.45; margin: 0; }
+.sc-dl { display: grid; gap: 8px; margin: 0; }
+.sc-dl div { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+.sc-dl dt { opacity: .6; text-transform: capitalize; font-size: 13px; }
+.sc-dl dd { margin: 0; }
+.sc-links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; font-size: 13px; }
+.sc-links a { color: var(--accent); }
+.sc-code { position: relative; margin-top: 12px; }
+.sc-code pre { margin: 0; padding: 48px 16px 14px; border-radius: 10px; background: color-mix(in oklab, currentColor 7%, transparent); font: 12.5px/1.6 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sc-code .btn { position: absolute; top: 8px; right: 8px; }
+.obsidian-analytics-dashboard .sc-two > * { min-width: 0; } .sc-code { min-width: 0; max-width: 100%; }
+.obsidian-analytics-dashboard .sc-two .fields input { width: 100%; }
+.obsidian-analytics-dashboard .sc-two .fields { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.obsidian-analytics-dashboard .sc-two .field { min-width: 0; }
+.obsidian-analytics-dashboard .sc-two select { text-overflow: ellipsis; }

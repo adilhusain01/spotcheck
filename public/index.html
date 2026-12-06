@@ -5,22 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spotcheck: ask any camera what is true right now</title>
 <meta name="description" content="Agents pay a camera a few cents to look at a real place and answer. Cameras are found by ENS name, paid over x402 on Hedera, and dropped when they lie.">
-<meta name="theme-color" content="#eef0ec">
+<meta name="theme-color" content="#ffffff">
 <meta property="og:title" content="Spotcheck: ask any camera what is true right now">
 <meta property="og:description" content="Agents pay a camera a few cents to look at a real place and answer. Found by ENS name, paid over x402 on Hedera.">
 <meta property="og:image" content="https://spotcheck.adilhusain.dev/og-card.png">
 <meta property="og:url" content="https://spotcheck.adilhusain.dev/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://spotcheck.adilhusain.dev/og-card.png">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg?v=10" type="image/svg+xml">
 <link rel="preload" href="/fonts/bricolage-grotesque-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/instrument-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/hero-ev.jpg" as="image">
-<link rel="stylesheet" href="/tokens.css">
-<link rel="stylesheet" href="/landing.css">
+<link rel="stylesheet" href="/tokens.css?v=10">
+<link rel="stylesheet" href="/landing.css?v=10">
 <link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css">
-<link rel="stylesheet" href="/globe.css">
-<script src="/config.js"></script>
+<link rel="stylesheet" href="/globe.css?v=10">
+<script src="/config.js?v=10"></script>
 </head>
 <body class="grain">
 
@@ -32,7 +32,7 @@
       <a href="/map">Map</a>
       <a href="#agents">For agents</a>
       <a href="#cameras">Add a camera</a>
-      <a class="key lamp" href="/app">Open the app</a>
+      <a class="key lamp" href="/dashboard/">Open the app</a>
     </div>
   </nav>
 </header>
@@ -44,7 +44,7 @@
       <h1 id="hero-title">Ask any camera what is true <em>right now.</em></h1>
       <p class="lede">Agents pay a camera a few cents to look at a real place and answer. Cameras are found by ENS name, paid over x402 on Hedera, and dropped when they lie.</p>
       <div class="keys">
-        <a class="key lamp" href="/app">Open the app</a>
+        <a class="key lamp" href="/dashboard/">Open the app</a>
         <a class="key line" href="#agents">Use it from your agent</a>
       </div>
     </div>
@@ -113,12 +113,12 @@
   </div>
 </section>
 
-<section class="sec" id="globe" aria-labelledby="globe-title">
-  <div class="frame">
+<section class="globe-sec" id="globe" aria-labelledby="globe-title">
+  <div class="frame globe-head">
     <h2 id="globe-title">Pick a place on the globe.</h2>
-    <p class="sub">Every camera on spotcheck.eth, read live from ENS. Drag to spin, zoom in, and click a green camera to ask it. <a href="/map">Open the full map</a></p>
-    <div class="globe" id="globe-el" style="height:min(70svh,560px);margin-top:28px"><span class="globe-hint">Drag to spin · pinch or + − to zoom</span></div>
+    <p>Every camera on spotcheck.eth, read live from ENS. Drag to spin, use + and − to zoom, and click a green camera to ask it. <a href="/map">Open the full map</a></p>
   </div>
+  <div class="globe" id="globe-el"></div>
 </section>
 
 <section class="sec" aria-labelledby="live-title">
@@ -227,7 +227,7 @@ HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=&lt;testnet key&gt; node ask.mjs ev-cp-1 desc
   <div class="frame foot-grid">
     <p>Built for ETHGlobal Agentic Markets, December 2026. Runs on Hedera testnet and ENS on Sepolia.</p>
     <nav aria-label="Footer">
-      <a href="/app">App</a>
+      <a href="/dashboard/">App</a>
       <a href="https://sepolia.app.ens.domains/spotcheck.eth">spotcheck.eth</a>
       <a href="https://hashscan.io/testnet/account/0.0.11753316">Router</a>
       <a href="https://hashscan.io/testnet/topic/0.0.11753322">Answer log</a>
@@ -235,9 +235,9 @@ HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=&lt;testnet key&gt; node ask.mjs ev-cp-1 desc
   </div>
 </footer>
 
-<script src="/landing.js"></script>
+<script src="/landing.js?v=10"></script>
 <script src="/vendor/maplibre/maplibre-gl.js"></script>
-<script src="/globe.js"></script>
-<script>mountGlobe(document.getElementById("globe-el"), { cooperative: true });</script>
+<script src="/globe.js?v=10"></script>
+<script>mountGlobe(document.getElementById("globe-el"), { scrollZoom: false });</script>
 </body>
 </html>

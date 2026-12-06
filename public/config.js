@@ -1,4 +1,5 @@
-// Where the Spotcheck server lives. Pages on localhost talk to the local server.
-window.SPOTCHECK_API = ["localhost", "127.0.0.1"].includes(location.hostname)
+// Where the Spotcheck server lives. Local pages read the live server so cameras show as they really are;
+// add ?api=local to talk to a server running on this machine.
+window.SPOTCHECK_API = new URLSearchParams(location.search).get("api") === "local"
   ? location.origin
   : "https://spotcheck-api.adilhusain.dev";

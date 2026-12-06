@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spotcheck app</title>
-<meta name="theme-color" content="#eef0ec">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/tokens.css">
-<link rel="stylesheet" href="/style.css">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/favicon.svg?v=10" type="image/svg+xml">
+<link rel="stylesheet" href="/tokens.css?v=10">
+<link rel="stylesheet" href="/style.css?v=10">
 <link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css">
-<link rel="stylesheet" href="/globe.css">
-<script src="/config.js"></script>
+<link rel="stylesheet" href="/globe.css?v=10">
+<script src="/config.js?v=10"></script>
 </head>
 <body>
 <header class="appbar"><div class="in"><a class="mark" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="3.2"/></svg>Spotcheck</a><nav aria-label="App"><a href="/#agents">For agents</a><a href="/#cameras">Add a camera</a></nav></div></header>
@@ -26,7 +26,7 @@
 
   <section class="panel" aria-labelledby="globe-title" style="margin-bottom:16px">
     <h2 id="globe-title">Pick a camera on the globe</h2>
-    <div class="globe" id="globe-el" style="height:min(60svh,460px);margin-top:10px"><span class="globe-hint">Drag to spin · scroll to zoom · click a camera</span></div>
+    <div class="globe" id="globe-el" style="height:clamp(460px,72svh,760px);margin-top:10px;border-radius:10px"></div>
   </section>
 
   <div class="grid">
@@ -65,8 +65,8 @@
   </div>
 </div>
 <script src="/vendor/maplibre/maplibre-gl.js"></script>
-<script src="/globe.js"></script>
+<script src="/globe.js?v=10"></script>
 <script>mountGlobe(document.getElementById("globe-el"), { askHref: (label) => "#" + encodeURIComponent(label) });</script>
-<script src="/app.js" type="module"></script>
+<script src="/app.js?v=10" type="module"></script>
 </body>
 </html>

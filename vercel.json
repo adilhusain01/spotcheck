@@ -3,5 +3,17 @@
   "buildCommand": "",
   "outputDirectory": "public",
   "cleanUrls": true,
-  "framework": null
+  "framework": null,
+  "redirects": [
+    {
+      "source": "/app",
+      "destination": "/dashboard/",
+      "permanent": false
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/dashboard/",
+      "permanent": false
+    }
+  ]
 }
