@@ -223,6 +223,40 @@ function Code({ children }: { children: string }) {
   );
 }
 
+function ComputeCard() {
+  const { stats } = useSpotcheck();
+  const c = stats?.compute;
+  if (!c) return null;
+  const tx = (id: string) => { const [a, t] = id.split("@"); return `https://hashscan.io/testnet/transaction/${a}-${t.replace(".", "-")}`; };
+  const perSale = stats.sales ? Number(stats.profitTinybars) / 1e8 / stats.sales : 0;
+  const rate = c.topups[0]?.usdPerHbar ?? 0;
+  return (
+    <section className="card settings-card enter sc-wide" style={enter(1.6)} aria-label="Compute paid from profit">
+      <h2 className="card-title">The router pays for its own compute</h2>
+      <p className="setting-detail">Every model call is metered at list price. When credit falls under ${c.lowUsd.toFixed(2)}, the router sends HBAR from its earnings to the compute relayer{c.relayer ? ` (${c.relayer})` : ""}, which adds ${c.topupUsd.toFixed(2)} of credit at the live HBAR/USD rate and settles the compute bill. Each top-up is logged to Hedera.</p>
+      <dl className="sc-figs">
+        <div><dt>Credit left</dt><dd>${c.creditUsd.toFixed(4)}</dd></div>
+        <div><dt>Compute spent</dt><dd>${c.spentUsd.toFixed(4)}</dd></div>
+        <div><dt>Per model call</dt><dd>${c.avgUsdPerCall.toFixed(5)}</dd></div>
+        <div><dt>Router profit per sale</dt><dd>{perSale.toFixed(3)} ℏ{rate ? ` · $${(perSale * rate).toFixed(5)}` : ""}</dd></div>
+        <div><dt>Bought from profit</dt><dd>{hbar(c.toppedUpTinybars)} ℏ · {c.topups.length} top-up{c.topups.length === 1 ? "" : "s"}</dd></div>
+      </dl>
+      {c.topups.length > 0 && (
+        <ul className="sc-topups">
+          {c.topups.slice(0, 5).map((t) => (
+            <li key={t.routerTx}>
+              <span>{new Date(t.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
+              <span>{hbar(t.tinybars)} ℏ → ${t.usd.toFixed(2)} credit at ${t.usdPerHbar.toFixed(4)}/ℏ</span>
+              <a href={tx(t.routerTx)} target="_blank" rel="noreferrer">Router paid relayer</a>
+              <a href={tx(t.settleTx)} target="_blank" rel="noreferrer">Relayer settled</a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function AgentsPage() {
   const id = useId();
   return (
@@ -235,6 +269,7 @@ export function AgentsPage() {
       </header>
 
       <div className="sc-two">
+        <ComputeCard />
         <section className="card settings-card enter" style={enter(2)} aria-labelledby={`${id}-skill`}>
           <h2 id={`${id}-skill`} className="card-title">Skill file</h2>
           <p className="setting-detail">One file that teaches an agent everything: listing cameras, asking, paying and reading the proof.</p>

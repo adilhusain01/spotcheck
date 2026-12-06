@@ -20,6 +20,7 @@ const plan = [
   { role: "test-asker", hbar: 4 },
   { role: "cam-site-1", hbar: 1.5 },
   { role: "cam-phone-1", hbar: 1.5 },
+  { role: "relayer", hbar: 1 }, // compute relayer: turns router HBAR into compute credit
 ];
 
 async function createAccount(hbar) {

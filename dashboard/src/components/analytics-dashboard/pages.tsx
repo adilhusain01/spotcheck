@@ -119,7 +119,7 @@ function KpiCard({ kpi, range, index }: { kpi: AnalyticsKpi; range: string; inde
         <Digits value={kpi.value} delay={420 + index * 70} className="stat-value" />
         <span className="delta" data-good={good}>
           <TrendIcon size={13} strokeWidth={2} down={kpi.delta < 0} />
-          <Digits value={`${kpi.delta < 0 ? "\u2212" : "+"}${Math.abs(kpi.delta)}%`} delay={500 + index * 70} />
+          {kpi.badge ?? <Digits value={`${kpi.delta < 0 ? "\u2212" : "+"}${Math.abs(kpi.delta)}%`} delay={500 + index * 70} />}
         </span>
       </div>
       <Sparkline key={range} data={kpi.spark} tone={good ? "good" : "bad"} />

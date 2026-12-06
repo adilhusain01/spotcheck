@@ -23,6 +23,8 @@ export type AnalyticsKpi = {
   /** For metrics like review time, going down is the good direction. */
   lowerIsBetter?: boolean;
   spark: number[];
+  /** Text shown in place of the percentage change. */
+  badge?: string;
 };
 
 export type AnalyticsActivity = {

@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { computeStats } from "./src/compute.mjs";
 import express from "express";
 import http from "node:http";
 import { paymentMiddleware } from "@x402/express";
@@ -181,7 +182,7 @@ app.get("/api/board", (req, res) => {
   if (!isOperator(req)) return res.status(401).json({ error: "operator only" });
   res.json({ code: boardCode().code });
 });
-app.get("/api/stats", async (req, res) => { try { res.json(await routerStats()); } catch (e) { fail(res, e); } });
+app.get("/api/stats", async (req, res) => { try { res.json({ ...(await routerStats()), compute: computeStats() }); } catch (e) { fail(res, e); } });
 
 app.post("/api/spotcheck/:label", async (req, res) => {
   if (!isOperator(req)) return res.status(401).json({ error: "operator only" });

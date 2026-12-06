@@ -1,8 +1,10 @@
 // The router's judgement: turn a plain question into which cameras to buy from, then say what they saw.
 import { config } from "./config.mjs";
+import { ensureCredit, meter } from "./compute.mjs";
 import { questionsOf, VERTICALS } from "./verticals.mjs";
 
 async function complete(prompt, maxTokens = 400) {
+  await ensureCredit();
   const res = await fetch(
     config.vision.url,
     {
@@ -12,6 +14,7 @@ async function complete(prompt, maxTokens = 400) {
     },
   );
   const body = await res.json();
+  meter(body?.result?.usage);
   return String(body?.result?.choices?.[0]?.message?.content ?? body?.result?.response ?? "");
 }
 

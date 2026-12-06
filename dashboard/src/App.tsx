@@ -28,7 +28,7 @@ export default function App() {
     return <div className="sc-loading">{error ? "Could not reach Spotcheck. Retrying…" : "Reading cameras from ENS and the ledger from Hedera…"}</div>;
   }
   return (
-    <SpotcheckContext value={{ cameras: state.cameras, picked, pick: setPicked, refresh }}>
+    <SpotcheckContext value={{ stats: state.stats, cameras: state.cameras, picked, pick: setPicked, refresh }}>
       <div style={{ height: "100dvh" }}>
         <AnalyticsDashboard
           variant="fill"

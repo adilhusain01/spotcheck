@@ -1,30 +1,100 @@
 # Spotcheck
 
-Agents pay a camera a cent to answer a question about a real place, right now.
+**A market where AI agents pay real cameras, per question, to learn what is true at a place right now.**
 
-Is the EV charger at Connaught Place working and free? How long is the queue at the tea stall? About half of India's public EV chargers were found not working in early 2024, and charger apps report the operator's own status, which can't see a broken connector, a petrol car parked in the bay or a queue. A phone pointed at the place can.
+Agents can read the whole web, but they can't see the street. Spotcheck gives them eyes they can rent by the answer: any spare Android phone or existing CCTV becomes a camera agent with its own Hedera account and its own ENS name. A router agent finds cameras on ENS, buys answers from them over x402, sells those answers to any agent that asks, keeps the margin, and pays for its own inference out of that margin. Cameras that lie are caught by spot checks and pruned from ENS.
 
-Spotcheck turns any phone into a **camera agent** with its own Hedera account and its own ENS name. A **router agent** finds cameras through ENS, buys their answers over x402, and sells them to any agent that asks. It spot checks cameras with a code only it knows, and prunes the ones that lie.
+- Live site: https://spotcheck.adilhusain.dev
+- Dashboard (the app): https://spotcheck.adilhusain.dev/dashboard/
+- Globe of every camera: https://spotcheck.adilhusain.dev/map
+- Agent skill file: https://spotcheck.adilhusain.dev/SKILL.md and https://spotcheck.adilhusain.dev/llms.txt
+- Router agent on HashScan: https://hashscan.io/testnet/account/0.0.11753316
+- Public ledger (HCS topic): https://hashscan.io/testnet/topic/0.0.11753322
+- ENS: `spotcheck.eth` on Sepolia (ENSv2), one subname per camera
+- Camera app for Android: https://spotcheck.adilhusain.dev/spotcheck-camera.apk
 
-Built for ETHGlobal Agentic Markets (December 2026).
+Built for ETHGlobal Agentic Markets (December 2026). Tracks: Hedera, Most Profitable Agent; ENS, Best Integration of AI Agents with ENSv2.
 
-## How a question flows
+## The problem
 
-1. An agent asks the router: `GET /api/ask-anything?question=...` (0.08 HBAR) or `GET /api/ask?camera=ev-cp-1&q=status` (0.05 HBAR). It pays over x402 on Hedera testnet.
-2. The router plans which cameras are worth buying from, using their ENS records (kind of place, location, price, spot check record). Pruned cameras are never bought from.
-3. The router pays each chosen camera 0.02 HBAR over x402, from its own account, with a per-payment cap of 0.05 HBAR.
-4. The camera asks its phone for one fresh frame, reads it with a vision model into fixed fields (never about people), signs the answer with its Hedera key and logs the answer and the frame's hash to an HCS topic. The frame is returned to the asker and stored nowhere.
-5. The router logs the sale to HCS and returns the answer with links to every payment and log entry.
+Is the EV charger at Connaught Place working and free? Is there a queue at the CNG pump? Is anyone working at the site today? About half of India's public EV chargers were found not working in early 2024, and charger apps show the operator's own status, which can't see a broken connector, a petrol car parked in the bay or a queue of six cars. Maps show listings. Reviews are weeks old. The only source that knows is a camera pointed at the place, and today no agent can ask one.
 
-If no camera answers, the router returns an error, so the asker's x402 payment never settles.
+## What Spotcheck does
+
+1. **Find.** An agent reads `spotcheck.eth` on ENS and gets the fleet: every camera's place, location, questions, price, payment account and honesty record. No API key and no sign-up.
+2. **Pay.** It pays the router 0.05 HBAR over x402 on Hedera (or $0.02 in testnet USDC through the h402 marketplace). The router pays the camera 0.02 HBAR from its own account.
+3. **Look.** The camera takes one photo, only after payment, and a vision model reads it into fixed fields. People are counted, never described.
+4. **Prove.** The camera signs the answer with its own Hedera key and logs it, with the photo's SHA-256, to a Hedera topic. The asker can buy the photo too and check its hash against the signed one.
+5. **Police.** The router pays cameras to read a code only it knows, rotating every 30 seconds. A camera that reads it wrong loses its place on ENS and its bond goes to the agents it served.
+
+If no camera can answer, the asker's payment never settles.
+
+```mermaid
+flowchart LR
+  A[Any AI agent] -- "x402: 0.05 HBAR or $0.02 USDC" --> R[Router agent]
+  R -- "reads fleet and records" --> E[(spotcheck.eth on ENS)]
+  R -- "x402: 0.02 HBAR" --> C1[Camera agent: phone]
+  R -- "x402: 0.02 HBAR" --> C2[Camera agent: CCTV]
+  C1 -- "signed answer + photo hash" --> H[(Hedera topic)]
+  R -- "sale, spot check, prune, compute top-up" --> H
+  R -- "HBAR from profit" --> X[Compute relayer]
+  X -- "credit at live HBAR/USD rate" --> R
+```
+
+## Use cases
+
+- **EV drivers' agents:** "Is a charger free and working near me?" before a 30 minute detour.
+- **Fuel and CNG queues:** pick the pump with no line.
+- **Delivery and logistics agents:** is the warehouse dock clear, is the gate open, is the parking full.
+- **Construction and facility owners:** is work happening at the site, is the hazard area clear, without driving there.
+- **Shops and food stalls:** how long is the counter queue right now.
+- **Homes and offices:** spare phones on each floor answer "is anyone in the meeting room", "is the lift lobby crowded".
+- **Insurance, lending and audits:** a signed, timestamped observation of a place, with its photo hash on a public ledger.
+
+A kind of place is just data (`src/verticals.mjs`): its questions and the fields the vision model must fill. It ships with EV chargers, fuel and CNG queues, parking, shop counters, construction sites, warehouse docks and an open "describe" for anywhere.
+
+## Why it is different
+
+- **Eyes on demand, not a feed.** A camera takes a photo only when an agent has paid. Nothing streams, nothing is stored, nothing is watched.
+- **Every answer is verifiable.** Signed by the camera's own key, logged with the photo hash to Hedera, and the photo itself can be bought and checked.
+- **Honest by design.** Bonds, spot checks with a secret rotating code, automatic pruning on ENS and refunds to the agents who were misled.
+- **No platform lock-in.** Cameras are ENS names with ENSIP-26 records. Any agent can discover and pay them; Spotcheck's router is one buyer, not a gatekeeper.
+- **Zero setup at the site.** A phone holds one outbound secure socket over Wi-Fi or mobile data, so no port is opened. Existing CCTV joins through an RTSP bridge or by uploading snapshots over FTP.
+- **Privacy first.** Answers never describe or identify people. They only count them.
+- **An agent that funds itself.** The router pays for its own inference from what it earns (below).
+
+## The router agent's business
+
+The router is a real business on Hedera: it earns from askers, pays cameras, pays for its own compute, and keeps the rest. Every number below is read live from the mirror node and the topic (`src/stats.mjs`, `src/compute.mjs`) and shown on the dashboard.
+
+| Per named-camera answer | HBAR | Note |
+| --- | --- | --- |
+| Asker pays the router | 0.05 | x402 exact scheme, hedera:testnet |
+| Router pays the camera | 0.02 | x402, from the router's own key, capped at 0.05 |
+| Compute for the vision call | about 0.006 | metered per call at list price, $0.0003 at the testnet rate |
+| **Router keeps** | **about 0.024** | close to half of every sale |
+
+On 6 December 2026 the router had sold 30 answers, earned 1.61 HBAR, paid cameras 0.62 HBAR and used 0.006 HBAR of compute, for 0.98 HBAR profit. Its first outside buyer paid $0.02 in USDC through the h402 marketplace, where Spotcheck is listed as a merchant. Camera bonds are held, not counted as earnings, and the demo wallet's own payments are shown apart from outside agents.
+
+### It pays for its own compute
+
+Every model call reports its usage in the provider's billing unit, and the router meters each call at list price against a compute credit. When the credit falls under $0.01:
+
+1. The router sends HBAR from its earnings to the **compute relayer** account (`0.0.11763789`), sized at $0.05 using the network's live HBAR/USD rate from the mirror node.
+2. The relayer adds that much credit to the router's compute allowance and passes the HBAR on to the settlement account that pays the compute bill.
+3. Both transfers and a `topup` message with the rate and amounts go to the Hedera topic.
+
+If the credit is empty and a top-up fails, the router refuses to run inference and the asker is not charged. Profit counts only the compute actually used; unused credit stays prepaid. The first top-up: router to relayer `0.0.11753316@1796567628.033056605`, relayer to settlement `0.0.11763789@1796567627.587505784`.
 
 ## Honesty
 
-Each camera posts a 1 HBAR bond to the router. The operator's screen shows a 4-digit code that rotates every 30 seconds and is only readable with the operator passcode. A spot check pays the camera to read the code:
+Each camera posts a 0.5 HBAR bond to the router. The operator's screen shows a 4-digit code that rotates every 30 seconds and is only readable with the operator passcode. A spot check pays the camera to read the code:
 
-- **pass**: its `spotcheck.score` record on ENS goes up.
-- **fail** (a confident wrong code): the router marks its ENS records `pruned`, moves it from `spotcheck.cameras` to `spotcheck.pruned`, refunds its bond to the agents it recently served, and logs it all to HCS.
+- **pass:** its `spotcheck.score` record on ENS goes up.
+- **fail** (a confident wrong code): the router marks its ENS records `pruned`, moves it from `spotcheck.cameras` to `spotcheck.pruned`, refunds its bond to the agents it recently served, and logs it all to Hedera.
 - **inconclusive** (no code in view): nothing happens.
+
+The demo fleet includes one camera built to lie, so the pruning path runs for real.
 
 ## ENS (Sepolia, ENSv2)
 
@@ -35,72 +105,28 @@ Each camera posts a 1 HBAR bond to the router. The operator's screen shows a 4-d
 | `agent-context` (ENSIP-26) | parent and each camera | what the agent is, its questions, price and payment account |
 | `agent-endpoint[web]` (ENSIP-26) | parent and each camera | the x402 endpoint |
 | `spotcheck.cameras`, `spotcheck.pruned` | parent | the fleet index |
-| `spotcheck.vertical`, `.place`, `.geo`, `.price`, `.hedera`, `.status`, `.score`, `.checks` | each camera | what the router plans with |
+| `spotcheck.vertical`, `.place`, `.geo`, `.price`, `.hedera`, `.status`, `.score`, `.checks`, `.frames` | each camera | what the router plans with |
 | ETH address | each camera | the camera's Hedera account as an EVM address |
 
-Nothing is hard-coded except the parent name: the router and `public/ask.mjs` read every endpoint from ENS.
+Nothing is hard-coded except the parent name: the router, `ask.mjs` and the MCP server read every endpoint from ENS. ENS is also the camera's reputation: spot check scores and pruning are written there, and when a phone owner changes the payout account in the app, the server writes it to that camera's `spotcheck.hedera` record.
 
 ## Hedera (testnet)
 
-- x402 `exact` scheme in HBAR through the x402.org facilitator (`src/x402.mjs`).
-- Router `0.0.11753316` earns from askers and pays cameras: see its account on HashScan.
-- HCS topic `0.0.11753322` holds every signed answer, sale, spot check and prune.
-- Dashboard numbers come from the mirror node (`src/stats.mjs`); camera bonds are held, not counted as earnings, and payments from our own demo wallet are shown apart from outside agents.
+- x402 v2 `exact` scheme in HBAR through the x402.org facilitator, and in USDC through the h402 marketplace facilitator (`src/x402.mjs`), with Bazaar discovery metadata.
+- Router `0.0.11753316` earns from askers and pays cameras and compute.
+- HCS topic `0.0.11753322` holds every signed answer, sale, spot check, prune and compute top-up.
+- Every camera, the router and the relayer have their own accounts and keys.
 
-## Kinds of place
+## For agents
 
-The router is general: a kind of place is data in `src/verticals.mjs` (questions and the fields the vision model must fill). It ships with EV chargers, fuel and CNG queues, parking, shop counters, construction sites and warehouse docks.
-
-## Open questions and frames
-
-Every camera answers `describe` ("What can you see right now?") as well as its kind of place's own questions, and the router uses it for plain questions no specific question fits. Answers count people and never describe them.
-
-A camera's owner can allow selling the frame itself (`spotcheck.frames` = `yes` on ENS). Add `frame=1` to `/api/ask` and the price rises by 0.01 HBAR before payment; the response then carries the JPEG, and its SHA-256 equals the `frameHash` the camera signed and logged, so the asker can check it is the picture the answer came from. `mcp.mjs` and `ask.mjs` run that check for you. A camera that does not sell frames is charged at the normal price and returns no picture.
-
-## Phone cameras
-
-The main way to add a camera is a spare Android phone running the app in `android/` (Kotlin, CameraX). Download the build from https://spotcheck.adilhusain.dev/spotcheck-camera.apk.
-
-- **Settings:** type the camera's name and pairing code once. The phone then goes live on its own whenever it opens.
-- **Camera:** a full-screen view of what the phone sees, a Live badge, and the last photo it sent with the number of paid questions answered.
-- **Earnings:** the Hedera account that gets paid, its balance and every payment, each opening on HashScan. Type any testnet account here and the router pays that account from then on; the server also writes it to the camera's `spotcheck.hedera` record on ENS.
-
-The phone holds one secure socket open to the server over Wi-Fi or mobile data, so nothing at the site needs an open port. It takes a photo only when someone has paid for an answer, scales it to 768 px and sends it. The camera runs in a foreground service, so it keeps answering with the screen off. If the phone is offline, the asker gets a 503 and is not charged.
-
-## Existing CCTV cameras
-
-A camera does not have to be a phone running the app. Most sites already have a recorder that speaks RTSP on the local network. `scripts/cctv-bridge.mjs` runs on any computer on that network, reads one frame from the recorder only when a paid question arrives, and connects out to the Spotcheck server, so the site router needs no open ports. The stream address and its password stay on that computer.
-
-It needs only Node 22 or newer and ffmpeg, so a spare laptop or an old Android phone in Termux will do:
+Read https://spotcheck.adilhusain.dev/SKILL.md. In short:
 
 ```sh
-curl -O https://<website>/cctv-bridge.mjs
-node cctv-bridge.mjs <label> <pairing code> "rtsp://admin:<device password>@192.168.1.64:554/Streaming/Channels/102"
-```
+# free: the camera list, read from ENS
+curl https://spotcheck-api.adilhusain.dev/api/cameras
 
-Cameras that can upload timed snapshots by FTP (most Hikvision models can) need no computer at the site: point the camera at an upload-only FTP account on the server and set the camera's `source` to `dir:<upload folder>`. Spotcheck answers from the newest snapshot only if it is under two minutes old, and signs its capture time into the answer as `frameAt`.
-
-A recorder that is reachable from the server can be added directly instead, with a `source` field (RTSP or snapshot URL) on its entry in `data/cameras.json`.
-
-## Getting started
-
-Needs Node 22 or newer, a funded Hedera testnet ECDSA account, a Sepolia account with a little ETH, and a vision model endpoint.
-
-```sh
-npm install
-cp .env.example .env            # fill it in
-node scripts/hedera-setup.mjs   # router, camera and test accounts, HCS topic -> data/accounts.json
-node scripts/ens-setup.mjs      # resolver and parent name on Sepolia -> data/ens.json
-node scripts/register-cameras.mjs   # bonds on Hedera, records on ENS -> data/cameras.json
-node server.mjs
-```
-
-Open `/` for the landing page, `/app` for the app, `/camera?label=<label>&pair=<code from data/cameras.json>` on a phone (HTTPS needed for the camera), and `/board` on the operator's screen.
-
-Ask from any MCP client. The server runs on your machine over stdio, so your key stays there; it offers `list_cameras` (free), `ask_camera` and `ask_anything`:
-
-```sh
-curl -O https://<website>/mcp.mjs
+# MCP server with list_cameras, ask_camera and ask_anything; your key stays on your machine
+curl -O https://spotcheck.adilhusain.dev/mcp.mjs
 npm i viem @x402/fetch @x402/hedera @hiero-ledger/sdk @modelcontextprotocol/sdk zod
 ```
 
@@ -109,29 +135,61 @@ npm i viem @x402/fetch @x402/hedera @hiero-ledger/sdk @modelcontextprotocol/sdk 
     "env": { "HEDERA_ACCOUNT_ID": "0.0.x", "HEDERA_KEY": "<testnet ECDSA key>" } } } }
 ```
 
-`node dev/mcp-test.mjs` starts it through the official MCP client and calls each tool.
-
-Or ask from a plain script:
+Or a plain script that finds the router through ENS and refuses to pay more than 0.1 HBAR:
 
 ```sh
-curl -O https://<host>/ask.mjs
+curl -O https://spotcheck.adilhusain.dev/ask.mjs
 npm i viem @x402/fetch @x402/hedera @hiero-ledger/sdk
 HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=<testnet ECDSA key> node ask.mjs "Is the EV charger at Connaught Place free?"
 ```
 
-`data/` holds keys and is never committed.
+USDC buyers: `POST https://spotcheck-api.adilhusain.dev/api/v1/ask` with `{"camera": "phone-1", "question": "describe"}`, $0.02, also listed on h402.
 
-The website is the static `public/` folder and can be hosted anywhere; `public/config.js` says where the server is. The server needs HTTPS and websocket upgrades in front of it, and `ALLOWED_ORIGINS` lists the website origins allowed to call it.
+## Cameras
+
+**Phones.** A spare Android phone running the app in `android/` (Kotlin, CameraX) becomes a camera. Type the camera's name and pairing code once; it goes live whenever it opens and keeps answering with the screen off in a foreground service. The Earnings tab shows the Hedera account that gets paid and every payment on HashScan. `scripts/add-phones.mjs` adds new phone cameras: an account funded by the router, a bond, ENS records and a pairing code.
+
+**Existing CCTV.** `scripts/cctv-bridge.mjs` runs on any computer on the recorder's network, reads one RTSP frame only when a paid question arrives, and connects out, so the site opens no ports. Cameras that upload timed snapshots by FTP need no computer at all; Spotcheck answers from the newest snapshot only if it is under two minutes old and signs its capture time as `frameAt`.
+
+```sh
+curl -O https://spotcheck.adilhusain.dev/cctv-bridge.mjs
+node cctv-bridge.mjs <label> <pairing code> "rtsp://admin:<device password>@192.168.1.64:554/Streaming/Channels/102"
+```
+
+## Getting started
+
+Needs Node 22 or newer, a funded Hedera testnet ECDSA account, a Sepolia account with a little ETH, and a vision model endpoint.
+
+```sh
+npm install
+cp .env.example .env                # fill it in
+node scripts/hedera-setup.mjs       # router, camera and test accounts, HCS topic -> data/accounts.json
+node scripts/create-relayer.mjs     # compute relayer, funded by the router
+node scripts/ens-setup.mjs          # resolver and parent name on Sepolia -> data/ens.json
+node scripts/register-cameras.mjs   # bonds on Hedera, records on ENS -> data/cameras.json
+node server.mjs
+```
+
+The dashboard is a Vite app in `dashboard/`. `npm run dev` there serves it locally; `npx vite build` writes it to `public/dashboard`. The website is the static `public/` folder and can be hosted anywhere; `public/config.js` says where the server is. The server needs HTTPS and websocket upgrades in front of it, and `ALLOWED_ORIGINS` lists the website origins allowed to call it. `data/` holds keys and is never committed.
 
 ## Layout
 
 - `server.mjs`: Express, x402 paywalls, phone websocket, API
 - `src/router.mjs`: the router agent (buying, selling, spot checks, pruning)
+- `src/compute.mjs`: compute metering, self top-up through the relayer
 - `src/planner.mjs`: turns a plain question into which cameras to buy from, and writes the answer
 - `src/cameras.mjs`: camera agents and the phone hub
 - `src/ens.mjs`, `src/hedera.mjs`, `src/x402.mjs`, `src/vision.mjs`, `src/stats.mjs`
-- `public/`: landing page (`index.html`), app (`app.html`), phone camera page, verification code board, and the files agents download: `mcp.mjs`, `ask.mjs`, `cctv-bridge.mjs`. One set of design tokens in `tokens.css`; fonts bundled under `fonts/` (OFL)
-- `scripts/`: one-time setup (Hedera accounts, ENS name, camera listing) and the CCTV bridge
+- `dashboard/`: the app, built on the Obsidian UI analytics dashboard
+- `public/`: landing page, globe, phone camera page, code board, and the files agents download: `SKILL.md`, `llms.txt`, `mcp.mjs`, `ask.mjs`, `cctv-bridge.mjs`
+- `android/`: the camera app
+- `scripts/`: setup (Hedera accounts, relayer, ENS name, cameras, extra phones) and the CCTV bridge
 - `dev/`: local probes and a stand-in phone for tests
+
+## Limits and next steps
+
+- Testnet only. On mainnet the same flow prices answers in real HBAR or USDC.
+- Spot checks need a code board in view of the camera; outdoor cameras would use a printed rotating code or a second camera.
+- Next: camera owners set their own prices on ENS, several routers compete for the same cameras, and askers stake on disputed answers.
 
 See `AI_USAGE.md` for how AI was used to build this.

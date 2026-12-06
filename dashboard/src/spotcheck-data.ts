@@ -17,6 +17,12 @@ export type Camera = {
 export type Stats = {
   router: string; balanceTinybars: number; earnedTinybars: number; spentTinybars: number; profitTinybars: number;
   outsideEarnedTinybars: number; outsideUsdcMicro: number; outsideBuyers: number; sales: number; purchases: number; hashscan: string;
+  compute?: Compute;
+};
+export type Compute = {
+  creditUsd: number; spentUsd: number; toppedUpUsd: number; toppedUpTinybars: string; neurons: number; calls: number; avgUsdPerCall: number;
+  lowUsd: number; topupUsd: number; relayer: string | null;
+  topups: { at: string; tinybars: string; usd: number; usdPerHbar: number; routerTx: string; settleTx: string }[];
 };
 type Msg = { at: Date; seq: number; body: Record<string, any> };
 
@@ -84,7 +90,6 @@ export async function loadSpotcheck(): Promise<{ data: AnalyticsDashboardData; c
   // Two ranges: today in 2-hour steps, and the last seven days.
   const today0 = new Date(); today0.setHours(0, 0, 0, 0);
   const days = Array.from({ length: 7 }, (_, i) => new Date(today0.getTime() - (6 - i) * day));
-  const live = cameras.filter((c) => c.online && c.status !== "pruned").length;
   const usdc = (stats.outsideUsdcMicro ?? 0) / 1e6;
   const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
   const pct = (a: number[]) => { const half = Math.floor(a.length / 2), h = sum(a.slice(0, half)), t = sum(a.slice(half)); return h ? Math.round(((t - h) / h) * 100) : t ? 100 : 0; };
@@ -104,12 +109,11 @@ export async function loadSpotcheck(): Promise<{ data: AnalyticsDashboardData; c
     }
     const salesPer = count(sales);
     const profitPer = starts.map((_, i) => sales.filter((m) => idx(m.at) === i).reduce((a, m) => a + Number(m.body.earned ?? 0) - Number(m.body.spent ?? 0), 0) / 1e8);
-    const camsPer = starts.map((_, i) => new Set(answers.filter((m) => idx(m.at) === i).map((m) => m.body.camera)).size);
     const kpis: AnalyticsKpi[] = [
       { id: "sales", label: "Answers sold", icon: "commit", value: String(stats.sales), delta: pct(salesPer), spark: salesPer },
       { id: "profit", label: "Router profit", icon: "merge", value: `${hbar(stats.profitTinybars)} ℏ`, delta: pct(profitPer), spark: profitPer },
-      { id: "outside", label: "Paid by outside agents", icon: "pull", value: usdc ? `$${usdc.toFixed(2)}` : `${hbar(stats.outsideEarnedTinybars)} ℏ`, delta: stats.outsideBuyers * 100, spark: starts.map((_, i) => (i === starts.length - 1 ? stats.outsideBuyers : 0)) },
-      { id: "live", label: "Cameras answering", icon: "clock", value: `${live}/${cameras.length}`, delta: pct(camsPer), spark: camsPer },
+      { id: "outside", label: "Paid by outside agents", icon: "pull", value: usdc ? `$${usdc.toFixed(2)}` : `${hbar(stats.outsideEarnedTinybars)} ℏ`, delta: 1, badge: `${stats.outsideBuyers} buyer${stats.outsideBuyers === 1 ? "" : "s"}`, spark: starts.map((_, i) => (i === starts.length - 1 ? stats.outsideBuyers : 0)) },
+      { id: "compute", label: "Compute credit, self-funded", icon: "clock", value: `$${(stats.compute?.creditUsd ?? 0).toFixed(3)}`, delta: 1, badge: `${stats.compute?.topups.length ?? 0} top-up${stats.compute?.topups.length === 1 ? "" : "s"}`, spark: [...(stats.compute?.topups ?? [])].reverse().map((t) => t.usd) },
     ];
     return { kpis, activity: { labels, series, lines } };
   }

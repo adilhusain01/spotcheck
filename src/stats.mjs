@@ -1,5 +1,6 @@
 // The router's books, read from the Hedera mirror node: what it earned, spent and holds.
 import { config } from "./config.mjs";
+import { computeStats } from "./compute.mjs";
 
 const MIRROR = "https://testnet.mirrornode.hedera.com/api/v1";
 const USDC = "0.0.429274"; // testnet USDC, paid through the h402 marketplace's facilitator
@@ -20,6 +21,8 @@ export async function routerStats() {
     const memo = Buffer.from(t.memo_base64 ?? "", "base64").toString();
     // Bonds are held for cameras, and refunds return a slashed bond to askers: neither is trade.
     if (memo.startsWith("Spotcheck bond") || memo.startsWith("Spotcheck refund")) continue;
+    // Compute top-ups buy prepaid credit; only the part used is a cost, counted below.
+    if (memo.startsWith("Spotcheck compute")) continue;
     const usdcIn = (t.token_transfers ?? []).find((x) => x.token_id === USDC && x.account === id && x.amount > 0);
     if (usdcIn) {
       const payer = t.token_transfers.find((x) => x.token_id === USDC && x.amount < 0)?.account;
@@ -34,9 +37,12 @@ export async function routerStats() {
       if (payer && !own.has(payer) && payer !== process.env.HEDERA_OPERATOR_ID) { outsideEarned += mine; outsideBuyers.add(payer); }
     } else if (mine < 0) { spent += -mine; purchases++; }
   }
+  const c = computeStats();
+  const rate = c.topups[0]?.usdPerHbar;
+  const computeTinybars = rate ? Math.round((c.spentUsd / rate) * 1e8) : 0;
   return {
     router: id, balanceTinybars: acct.balance?.balance ?? 0,
-    earnedTinybars: earned, spentTinybars: spent, profitTinybars: earned - spent,
+    earnedTinybars: earned, spentTinybars: spent, computeTinybars, profitTinybars: earned - spent - computeTinybars,
     outsideEarnedTinybars: outsideEarned, outsideUsdcMicro: outsideUsdc, outsideBuyers: outsideBuyers.size, sales, purchases,
     hashscan: `https://hashscan.io/testnet/account/${id}`,
   };
