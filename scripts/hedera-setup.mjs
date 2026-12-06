@@ -19,6 +19,7 @@ const plan = [
   { role: "cam-liar", hbar: 2 },
   { role: "test-asker", hbar: 4 },
   { role: "cam-site-1", hbar: 1.5 },
+  { role: "cam-phone-1", hbar: 1.5 },
 ];
 
 async function createAccount(hbar) {

@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { WebSocketServer } from "ws";
 import { config } from "./config.mjs";
+import { PARENT, writeRecords } from "./ens.mjs";
 import { emit } from "./events.mjs";
 import { logToHcs, sha256, signAnswer } from "./hedera.mjs";
 import { questionFor } from "./verticals.mjs";
@@ -14,6 +15,21 @@ const FILE = new URL("../data/cameras.json", import.meta.url);
 export const localCameras = () => (fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")) : {});
 export const saveLocalCameras = (data) => fs.writeFileSync(FILE, JSON.stringify(data, null, 2));
 export const cameraAccount = (label) => config.accounts[localCameras()[label]?.role];
+// Where a camera's earnings go: the account its owner typed into the phone app, or the camera's own account.
+export const payoutOf = (label) => localCameras()[label]?.payTo ?? cameraAccount(label)?.accountId;
+const HEDERA_ID = /^0\.0\.\d{1,10}$/;
+
+// A phone owner's payout account: saved, used for the next payment, and published on ENS.
+function setPayout(label, payTo) {
+  const all = localCameras();
+  if (!HEDERA_ID.test(payTo ?? "") || all[label].payTo === payTo) return;
+  all[label].payTo = payTo;
+  saveLocalCameras(all);
+  emit("payout-set", { camera: label, payTo });
+  writeRecords(`${label}.${PARENT}`, { "spotcheck.hedera": payTo })
+    .then((ensTx) => emit("ens-updated", { camera: label, payTo, ensTx }))
+    .catch((e) => emit("error", { camera: label, message: `ENS payout record: ${e.message}` }));
+}
 
 const phones = new Map(); // label -> websocket
 const pending = new Map(); // request id -> resolver
@@ -29,7 +45,8 @@ export function attachPhoneHub(server) {
         if (!cam || cam.pair !== msg.pair) return ws.close(4001, "unknown camera or wrong pairing code");
         label = msg.label;
         phones.set(label, ws);
-        ws.send(JSON.stringify({ type: "ready", label }));
+        setPayout(label, msg.payTo);
+        ws.send(JSON.stringify({ type: "ready", label, payTo: payoutOf(label) }));
         emit("camera-online", { camera: label });
       } else if (msg.type === "frame" && pending.has(msg.id)) {
         pending.get(msg.id)(msg.jpeg);

@@ -3,7 +3,7 @@ import express from "express";
 import http from "node:http";
 import { paymentMiddleware } from "@x402/express";
 import { config } from "./src/config.mjs";
-import { answer, attachPhoneHub, cameraAccount, isCctv, isOnline, localCameras } from "./src/cameras.mjs";
+import { answer, attachPhoneHub, cameraAccount, isCctv, isOnline, localCameras, payoutOf } from "./src/cameras.mjs";
 import { PARENT } from "./src/ens.mjs";
 import { bus, recentEvents } from "./src/events.mjs";
 import { ask, askAnything, boardCode, cameras, payerOf, spotCheck } from "./src/router.mjs";
@@ -39,7 +39,7 @@ app.use(paymentMiddleware({
   "GET /cam/:label/answer": {
     accepts: {
       scheme: "exact", network: config.network,
-      payTo: (ctx) => cameraAccount(labelOf(ctx))?.accountId ?? config.router.accountId,
+      payTo: (ctx) => payoutOf(labelOf(ctx)) ?? config.router.accountId,
       price: (ctx) => hbar(BigInt(localCameras()[labelOf(ctx)]?.price ?? 2_000_000)),
     },
     description: "One fresh, signed answer from this camera",

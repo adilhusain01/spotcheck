@@ -184,7 +184,7 @@ HEDERA_ACCOUNT_ID=0.0.x HEDERA_KEY=&lt;testnet key&gt; node ask.mjs ev-cp-1 desc
     <h2 id="cams-title">Add a camera.</h2>
     <p class="sub">A phone, or a CCTV camera that is already on the wall. Each one earns per answer.</p>
     <ul class="rules three">
-      <li><h3>A phone</h3><p>Open the camera page with the pairing code the operator gives you, and leave it facing the place.</p></li>
+      <li><h3>A spare Android phone</h3><p>Install the app, type the camera name, the pairing code and your Hedera account, and leave it facing the place. Every paid answer lands on your account.</p><p class="tech"><a href="/spotcheck-camera.apk" download>spotcheck-camera.apk</a> · Android 8 or newer</p></li>
       <li><h3>CCTV on the site network</h3><p>A spare laptop or old phone runs the bridge. It reads the recorder only when a paid question arrives and connects out, so no ports open.</p><p class="tech">node cctv-bridge.mjs &lt;label&gt; &lt;code&gt; rtsp://…</p></li>
       <li><h3>CCTV that uploads by FTP</h3><p>The camera sends a snapshot every five seconds and needs nothing else on site.</p><p class="tech">timing snapshot · upload to FTP</p></li>
     </ul>

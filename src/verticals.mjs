@@ -1,6 +1,10 @@
 // Every vertical is data: the questions a camera of that kind answers, and how to ask the model.
 // Adding a new kind of place means adding an entry here, not writing new code.
 export const VERTICALS = {
+  anywhere: {
+    title: "Any place",
+    questions: {}, // answers the open question only: what can you see right now?
+  },
   "ev-charger": {
     title: "EV charger",
     questions: {
