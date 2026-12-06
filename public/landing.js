@@ -51,7 +51,10 @@ const hbar = (t) => (Number(t) / 1e8).toFixed(2);
 fetch(`${API}/api/stats`).then((r) => r.json()).then((s) => {
   $("#f-sales").textContent = s.sales;
   $("#f-profit").textContent = hbar(s.profitTinybars);
-  $("#f-outside").textContent = hbar(s.outsideEarnedTinybars);
+  // Outside buyers pay in HBAR or, through the h402 marketplace, in testnet USDC.
+  const usdc = (s.outsideUsdcMicro ?? 0) / 1e6;
+  $("#f-outside").textContent = usdc > 0 ? `${hbar(s.outsideEarnedTinybars)} + ${usdc.toFixed(2)}` : hbar(s.outsideEarnedTinybars);
+  $("#f-outside-unit").textContent = usdc > 0 ? "HBAR + USDC" : "HBAR";
   if (Number(s.profitTinybars) > 0) $("#f-profit").parentElement.classList.add("gold");
   if (s.hashscan) $("#f-hashscan").href = s.hashscan;
 }).catch(() => $$("#figures dd span, #f-sales").forEach((el) => (el.textContent = "–")));

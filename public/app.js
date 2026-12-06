@@ -106,7 +106,7 @@ async function loadStats() {
   if (!s) return;
   $("stats").innerHTML = [
     ["Router earned", `${hbar(s.earnedTinybars)} HBAR`], ["Paid to cameras", `${hbar(s.spentTinybars)} HBAR`],
-    ["Profit", `${hbar(s.profitTinybars)} HBAR`], ["From outside agents", `${hbar(s.outsideEarnedTinybars)} HBAR`],
+    ["Profit", `${hbar(s.profitTinybars)} HBAR`], ["From outside agents", `${hbar(s.outsideEarnedTinybars)} HBAR + ${((s.outsideUsdcMicro ?? 0) / 1e6).toFixed(2)} USDC`],
     ["Sales", s.sales],
   ].map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join("");
 }
