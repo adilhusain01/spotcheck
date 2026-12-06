@@ -9,7 +9,8 @@ import { bus, recentEvents } from "./src/events.mjs";
 import { ask, askAnything, boardCode, cameras, payerOf, spotCheck } from "./src/router.mjs";
 import { routerStats } from "./src/stats.mjs";
 import { questionsOf, VERTICALS } from "./src/verticals.mjs";
-import { createResourceServer, hbar, payingFetch } from "./src/x402.mjs";
+import { createMarketServer, createResourceServer, hbar, payingFetch } from "./src/x402.mjs";
+import { declareDiscoveryExtension } from "@x402/extensions/bazaar";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -28,6 +29,40 @@ app.use((req, res, next) => {
   }
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
+});
+
+// The same answers sold in testnet USDC through the h402 marketplace's facilitator, so agents that pay in USDC
+// can buy too and the route can be listed in h402's directory. The HBAR routes below are unchanged.
+const MARKET_EXAMPLE = { camera: "phone-1", question: "describe" };
+app.get("/.well-known/market-challenge", (req, res) => res.type("text/plain").send((process.env.MARKET_CHALLENGE ?? "").split(",").filter(Boolean).join("\n")));
+app.use(paymentMiddleware({
+  "POST /api/v1/ask": {
+    accepts: [{ scheme: "exact", network: config.network, payTo: config.router.accountId, price: "$0.02" }],
+    serviceName: "Spotcheck",
+    description: "Ask a live camera about a real place right now (is the EV charger free, how long is the queue, what can you see). The answer comes from a fresh photo, is signed by the camera and logged to Hedera. List cameras for free at GET https://spotcheck-api.adilhusain.dev/api/cameras.",
+    mimeType: "application/json",
+    tags: ["camera", "real-world", "vision", "ens"],
+    extensions: declareDiscoveryExtension({
+      bodyType: "json",
+      input: MARKET_EXAMPLE,
+      inputSchema: {
+        type: "object",
+        properties: {
+          camera: { type: "string", description: "camera label from /api/cameras, e.g. phone-1 or ev-cp-1" },
+          question: { type: "string", description: "question id from that camera's list; describe works on every camera" },
+        },
+        required: ["camera"],
+      },
+      output: { example: { camera: "phone-1.spotcheck.eth", question: "describe", answer: { scene: "A street corner with two parked cars.", things: ["car", "lamp post"], people_count: 1, notable: null, confidence: 0.9 }, frameHash: "<sha256>", signature: "<camera signature>", hcs: "<topic message link>" } },
+    }),
+  },
+}, createMarketServer()));
+app.post("/api/v1/ask", async (req, res) => {
+  try {
+    const camera = String(req.body?.camera ?? "");
+    if (!localCameras()[camera]) throw Object.assign(new Error("unknown camera; see /api/cameras"), { status: 400 });
+    res.json(stripFrames(await ask(camera, req.body?.question ? String(req.body.question) : undefined, payerOf(req))));
+  } catch (e) { fail(res, e); }
 });
 
 const labelOf = (ctx) => ctx.path.split("/")[2];
