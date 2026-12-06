@@ -26,6 +26,8 @@ export async function routerStats() {
     if (memo.startsWith("Spotcheck bond") || memo.startsWith("Spotcheck refund")) continue;
     // Compute top-ups buy prepaid credit; only the part used is a cost, counted below.
     if (memo.startsWith("Spotcheck compute")) continue;
+    // A camera owner withdrawing to the router, or the router giving a camera float for its logging fees, is not trade.
+    if (memo.startsWith("Spotcheck withdrawal") || memo.startsWith("Spotcheck float")) continue;
     const usdcIn = (t.token_transfers ?? []).find((x) => x.token_id === USDC && x.account === id && x.amount > 0);
     if (usdcIn && usdcIn.amount > MAX_SALE_USDC_MICRO) continue;
     if (usdcIn) {

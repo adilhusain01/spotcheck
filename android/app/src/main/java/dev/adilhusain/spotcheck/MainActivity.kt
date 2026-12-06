@@ -558,6 +558,7 @@ class MainActivity : ComponentActivity() {
                 tx.getString("name") == "CONSENSUSSUBMITMESSAGE" -> "Logged a signed answer on Hedera"
                 tx.getString("name") == "CRYPTOCREATEACCOUNT" -> "Camera account opened"
                 memo.startsWith("Spotcheck withdrawal") -> "Withdrawn to $other"
+                memo.startsWith("Spotcheck float") -> "Top-up for logging fees"
                 memo.startsWith("Spotcheck bond") -> "Honesty bond posted"
                 memo.startsWith("Spotcheck refund") -> "Bond refunded to askers"
                 amount > 0 && other == router -> "Paid for an answer"

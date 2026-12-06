@@ -68,10 +68,9 @@ function sceneOf(answer: any) {
   for (const [k, v] of Object.entries(answer)) {
     if (k === "confidence" || v === null || v === undefined) continue;
     const name = k.replace(/_/g, " ");
-    if (v === true) parts.push(name);
-    else if (v === false) parts.push(`no ${name}`);
+    if (v === true || v === false) parts.push(`${name}: ${v ? "yes" : "no"}`);
     else if (Array.isArray(v)) { if (v.length) parts.push(`${name}: ${v.join(", ")}`); }
-    else parts.push(`${name}: ${v}`);
+    else if (v !== "" && v !== "none" && v !== "None") parts.push(`${name}: ${v}`);
   }
   if (!parts.length) return "Camera couldn't tell from the photo";
   const s = parts.join(" · ");

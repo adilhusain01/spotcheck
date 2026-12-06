@@ -80,7 +80,7 @@ The router is a real business on Hedera: it earns from askers, pays cameras, pay
 | Compute for the vision call | about 0.006 | metered per call at list price, $0.0003 at the testnet rate |
 | **Router keeps** | **about 0.024** | close to half of every sale |
 
-At 21:30 IST on 6 December 2026 the router had sold 35 answers, earned 2.04 HBAR, paid cameras 0.70 HBAR and used 0.02 HBAR of compute, for 1.32 HBAR profit (about $0.066 at the live rate). The dashboard shows every amount in dollars at the network's live HBAR/USD rate, with HBAR beside it. Its first outside buyer paid $0.02 in USDC through the h402 marketplace, where Spotcheck is listed as a merchant. Camera bonds are held, not counted as earnings, and the demo wallet's own payments are shown apart from outside agents.
+At 21:30 IST on 6 December 2026 the router had sold 34 answers, earned 1.82 HBAR, paid cameras 0.70 HBAR and used 0.02 HBAR of compute, for 1.10 HBAR profit (about $0.055 at the live rate). The dashboard shows every amount in dollars at the network's live HBAR/USD rate, with HBAR beside it. Its first outside buyer paid $0.02 in USDC through the h402 marketplace, where Spotcheck is listed as a merchant. Camera bonds are held, not counted as earnings, and the demo wallet's own payments are shown apart from outside agents.
 
 ### It pays for its own compute
 
