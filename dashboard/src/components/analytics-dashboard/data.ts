@@ -47,6 +47,8 @@ export type AnalyticsRepository = {
   updatedMinutes: number;
   /** Commits per day, oldest first. */
   activity: number[];
+  /** Preview still of the view. */
+  image?: string | null;
 };
 
 export type AnalyticsPrStatus = { kind: "merged" | "review" | "open"; label: string };

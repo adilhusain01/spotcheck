@@ -1,6 +1,6 @@
 ---
 name: spotcheck
-description: Ask a live camera what is true at a real place right now (is the EV charger free, how long is the queue, what can you see), paid per answer over x402 on Hedera testnet. Use when an agent needs a fresh, signed observation of a physical place instead of a stale listing.
+description: See what is happening at a real place right now (how crowded it is, whether a road is blocked, the traffic, work in progress, whether the EV charger is free) from cameras people opt in to share, paid per answer over x402 on Hedera testnet. Use when an agent needs a fresh, signed observation of a physical place instead of a stale listing.
 ---
 
 # Spotcheck
@@ -13,9 +13,11 @@ Spotcheck sells answers from real cameras. Each camera is a spare phone or an ex
 GET https://spotcheck-api.adilhusain.dev/api/cameras
 ```
 
-Each camera has `label`, `place`, `lat`, `lng`, `questions` (id and wording), `price`, `online`, `frames` (whether the photo itself is for sale) and `status` (`pruned` means it was caught lying: don't buy from it). Every camera answers `describe` ("What can you see right now?").
+Each camera has `label`, `place`, `lat`, `lng`, `questions` (id and wording), `price`, `online`, `frames` (whether the photo itself is for sale), `preview` and `status` (`pruned` means it was caught lying: don't buy from it).
 
-The same data lives on ENS: `<label>.spotcheck.eth` has `agent-context`, `agent-endpoint[web]`, `spotcheck.geo`, `spotcheck.price`, `spotcheck.hedera` and `spotcheck.status`. The fleet list is the `spotcheck.cameras` record on `spotcheck.eth`.
+`preview` is a free still of the view, taken the first time the camera connected (or when its owner moved it). Look at it before paying, to check the camera points at what you need. It is not live; the answer you pay for comes from a fresh photo. Every camera answers `describe` ("What can you see right now?").
+
+The same data lives on ENS: `<label>.spotcheck.eth` has `agent-context`, `agent-endpoint[web]`, `spotcheck.geo`, `spotcheck.price`, `spotcheck.hedera`, `spotcheck.preview` and `spotcheck.status`. The fleet list is the `spotcheck.cameras` record on `spotcheck.eth`.
 
 Map of every camera: https://spotcheck.adilhusain.dev/map
 

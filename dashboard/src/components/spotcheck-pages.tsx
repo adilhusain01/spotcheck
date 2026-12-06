@@ -59,6 +59,7 @@ export function CameraGlobe({ cameras, onAsk, height }: { cameras: Camera[]; onA
       const box = document.createElement("div");
       box.className = "sc-pop";
       box.innerHTML = `<b></b><span class="mono"></span><span class="st"></span>`;
+      if (c.preview) { const img = document.createElement("img"); img.src = c.preview; img.alt = `Preview still of ${c.place}`; box.prepend(img); }
       box.querySelector("b")!.textContent = c.place;
       box.querySelector(".mono")!.textContent = c.name;
       box.querySelector(".st")!.textContent = `${WORDS[s]} · ${c.questions.length} question${c.questions.length === 1 ? "" : "s"}`;
@@ -168,6 +169,12 @@ export function AskPage() {
       <div className="sc-two">
         <section className="card settings-card enter" style={enter(2)} aria-labelledby={`${id}-one`}>
           <h2 id={`${id}-one`} className="card-title">One camera · {hbar(5_000_000 + (frame && cam?.frames ? 1_000_000 : 0))} HBAR</h2>
+          {cam && (
+            <figure className="sc-still sc-still-ask">
+              {cam.preview ? <img src={cam.preview} alt={`Preview still of ${cam.place}`} /> : <span>No preview yet for this camera.</span>}
+              <figcaption className="sc-still-tag">Preview still: what this camera looks at. Your answer comes from a fresh photo.</figcaption>
+            </figure>
+          )}
           <div className="fields">
             <label className="field">
               <span className="field-label">Camera</span>

@@ -300,6 +300,10 @@ function RepoCard({ repo, index, starred, onStar }: { repo: AnalyticsRepository;
 
   return (
     <li className="card repo enter" style={{ "--i": 3 + index * 0.35 } as CSSProperties}>
+      <div className="sc-still">
+        {repo.image ? <img src={repo.image} alt={`Preview still of ${repo.description}`} loading="lazy" /> : <span>No preview yet. It is taken the first time the camera connects.</span>}
+        <span className="sc-still-tag">Preview still</span>
+      </div>
       <div className="repo-head">
         <VisIcon size={15} strokeWidth={1.8} className="repo-vis-icon" />
         <h2 className="repo-name">

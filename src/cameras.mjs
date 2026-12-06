@@ -47,6 +47,7 @@ export function attachPhoneHub(server) {
         phones.set(label, ws);
         setPayout(label, msg.payTo);
         ws.send(JSON.stringify({ type: "ready", label, payTo: payoutOf(label) }));
+        setTimeout(() => capturePreview(label).catch(() => {}), 2000);
         emit("camera-online", { camera: label });
       } else if (msg.type === "frame" && pending.has(msg.id)) {
         pending.get(msg.id)(msg.jpeg);
@@ -63,6 +64,22 @@ export function attachPhoneHub(server) {
 }
 
 export const isOnline = (label) => phones.has(label);
+
+// A view's preview: one still taken the first time a camera connects (or when its owner retakes it), so an agent
+// can see what a camera looks at before paying for a live answer. Published on the camera's ENS name.
+const PREVIEWS = new URL("../data/previews/", import.meta.url);
+export const previewFile = (label) => new URL(`${label}.jpg`, PREVIEWS);
+export const hasPreview = (label) => fs.existsSync(previewFile(label));
+export const previewUrl = (label) => `${config.publicUrl}/api/preview/${label}.jpg`;
+export async function capturePreview(label, { force = false } = {}) {
+  if (!force && hasPreview(label)) return false;
+  const jpeg = await grabFrame(label);
+  fs.mkdirSync(PREVIEWS, { recursive: true });
+  fs.writeFileSync(previewFile(label), Buffer.from(jpeg, "base64"));
+  writeRecords(`${label}.${PARENT}`, { "spotcheck.preview": previewUrl(label) }).catch(() => {});
+  emit("preview", { camera: label });
+  return true;
+}
 
 // Existing CCTV: pull one frame from the recorder's RTSP stream or an HTTP snapshot URL.
 // The stream address stays in data/cameras.json on the server and is never published.

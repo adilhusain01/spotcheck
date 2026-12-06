@@ -4,7 +4,8 @@ import express from "express";
 import http from "node:http";
 import { paymentMiddleware } from "@x402/express";
 import { config } from "./src/config.mjs";
-import { answer, attachPhoneHub, cameraAccount, canAnswer, isCctv, isOnline, localCameras, payoutOf } from "./src/cameras.mjs";
+import fs from "node:fs";
+import { answer, attachPhoneHub, cameraAccount, canAnswer, capturePreview, hasPreview, isCctv, isOnline, localCameras, payoutOf, previewFile, previewUrl } from "./src/cameras.mjs";
 import { PARENT } from "./src/ens.mjs";
 import { bus, recentEvents } from "./src/events.mjs";
 import { ask, askAnything, boardCode, cameras, payerOf, spotCheck } from "./src/router.mjs";
@@ -170,10 +171,23 @@ app.get("/api/cameras", async (req, res) => {
     res.json({
       parent: PARENT, router: config.router.accountId, topic: config.topicId, askPrice: config.askPrice.toString(),
       cameras: list.map((c) => ({ ...c, price: c.price.toString(), online: canAnswer(c.label),
+        preview: hasPreview(c.label) ? previewUrl(c.label) : c.preview ?? null,
         frames: !!localCameras()[c.label]?.frames,
         questions: Object.entries(questionsOf(c.vertical)).map(([id, q]) => ({ id, label: q.label })) })),
     });
   } catch (e) { fail(res, e); }
+});
+
+// The preview still of each view, free to anyone, so agents know what a camera sees before they pay.
+app.get("/api/preview/:file", (req, res) => {
+  const label = String(req.params.file).replace(/\.jpg$/, "");
+  if (!/^[a-z0-9-]{1,40}$/.test(label) || !hasPreview(label)) return res.status(404).json({ error: "no preview for this camera yet" });
+  res.set("cache-control", "public, max-age=300").type("jpg").send(fs.readFileSync(previewFile(label)));
+});
+// The camera's owner (operator) can retake the preview after moving the camera.
+app.post("/api/preview/:label/retake", async (req, res) => {
+  if (!isOperator(req)) return res.status(403).json({ error: "operator only" });
+  try { await capturePreview(req.params.label, { force: true }); res.json({ ok: true, preview: previewUrl(req.params.label) }); } catch (e) { fail(res, e); }
 });
 
 app.get("/api/verticals", (req, res) => res.json(Object.fromEntries(Object.entries(VERTICALS).map(([k, v]) => [k, { ...v, questions: questionsOf(k) }]))));

@@ -11,7 +11,7 @@ const COLORS = ["#4c9bff", "#2fd0b5", "#f2b54a", "#9d8df5", "#f08a3c", "#e2689b"
 
 export type Camera = {
   label: string; name: string; vertical: string; place: string; lat: number; lng: number; price: string;
-  hedera: string; status: string; frames: boolean; score: number; online: boolean;
+  hedera: string; status: string; frames: boolean; score: number; online: boolean; preview?: string | null;
   questions: { id: string; label: string }[];
 };
 export type Stats = {
@@ -173,6 +173,7 @@ export async function loadSpotcheck(): Promise<{ data: AnalyticsDashboardData; c
         updated: last ? `Last answer ${ago(last)} ago` : "No answers yet",
         updatedMinutes: last ? (Date.now() - last.getTime()) / 60000 : 1e9,
         activity: perDay(mine),
+        image: c.preview ?? null,
       };
     }),
     pullRequests,

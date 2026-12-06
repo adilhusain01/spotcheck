@@ -47,3 +47,9 @@ body { background: #0b0f11; }
 .sc-topups { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
 .sc-topups li { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 0; border-top: 1px solid rgb(24 24 27 / .07); }
 .sc-topups a { color: var(--accent); }
+.sc-still { position: relative; margin: 0 0 12px; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: rgb(24 24 27 / .06); display: grid; place-items: center; }
+.sc-still img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sc-still > span:not(.sc-still-tag) { font-size: 12.5px; opacity: .55; padding: 0 16px; text-align: center; }
+.sc-still-tag { position: absolute; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 500; color: #fff; background: rgb(11 15 17 / .62); }
+.sc-still-ask { margin: 12px 0 14px; max-height: 260px; }
+.sc-pop img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; margin-bottom: 6px; }

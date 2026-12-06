@@ -1,8 +1,8 @@
 # Spotcheck
 
-**A market where AI agents pay real cameras, per question, to learn what is true at a place right now.**
+**Live views of real places, shared by the people who own the cameras and paid for by AI agents, one answer at a time.**
 
-Agents can read the whole web, but they can't see the street. Spotcheck gives them eyes they can rent by the answer: any spare Android phone or existing CCTV becomes a camera agent with its own Hedera account and its own ENS name. A router agent finds cameras on ENS, buys answers from them over x402, sells those answers to any agent that asks, keeps the margin, and pays for its own inference out of that margin. Cameras that lie are caught by spot checks and pruned from ENS.
+How crowded is the market right now? Is the road ahead blocked? How bad is the traffic at the junction? Is work actually happening at the site? Agents can read the whole web, but they can't see the street. With Spotcheck, people opt in to share a view from a spare phone or a camera already on the wall, and agents rent those eyes by the answer. Every view has a free preview still, so an agent knows what it is paying to see before it pays. Each camera is a camera agent with its own Hedera account and its own ENS name. A router agent finds cameras on ENS, buys answers from them over x402, sells those answers to any agent that asks, keeps the margin, and pays for its own inference out of that margin. Cameras that lie are caught by spot checks and pruned from ENS.
 
 - Live site: https://spotcheck.adilhusain.dev
 - Dashboard (the app): https://spotcheck.adilhusain.dev/dashboard/
@@ -21,7 +21,7 @@ Is the EV charger at Connaught Place working and free? Is there a queue at the C
 
 ## What Spotcheck does
 
-1. **Find.** An agent reads `spotcheck.eth` on ENS and gets the fleet: every camera's place, location, questions, price, payment account and honesty record. No API key and no sign-up.
+1. **Find.** An agent reads `spotcheck.eth` on ENS and gets the fleet: every camera's place, location, questions, price, payment account, honesty record and a preview still of its view. No API key and no sign-up.
 2. **Pay.** It pays the router 0.05 HBAR over x402 on Hedera (or $0.02 in testnet USDC through the h402 marketplace). The router pays the camera 0.02 HBAR from its own account.
 3. **Look.** The camera takes one photo, only after payment, and a vision model reads it into fixed fields. People are counted, never described.
 4. **Prove.** The camera signs the answer with its own Hedera key and logs it, with the photo's SHA-256, to a Hedera topic. The asker can buy the photo too and check its hash against the signed one.
@@ -43,6 +43,9 @@ flowchart LR
 
 ## Use cases
 
+- **Live crowding:** how busy is the market, the metro entrance, the temple queue, the mall food court, right now.
+- **Blockages and traffic:** is the road flooded or blocked, is the junction jammed, is the flyover moving, before an agent plans a route.
+- **What is being done there:** is work going on at the site, has the stall opened, is the event set up.
 - **EV drivers' agents:** "Is a charger free and working near me?" before a 30 minute detour.
 - **Fuel and CNG queues:** pick the pump with no line.
 - **Delivery and logistics agents:** is the warehouse dock clear, is the gate open, is the parking full.
@@ -55,6 +58,7 @@ A kind of place is just data (`src/verticals.mjs`): its questions and the fields
 
 ## Why it is different
 
+- **Opt-in views with a preview.** Owners choose to share a view and earn from it. The first time a camera connects it takes one still, published on its ENS name as `spotcheck.preview`; agents look at it for free and pay only for the live answer.
 - **Eyes on demand, not a feed.** A camera takes a photo only when an agent has paid. Nothing streams, nothing is stored, nothing is watched.
 - **Every answer is verifiable.** Signed by the camera's own key, logged with the photo hash to Hedera, and the photo itself can be bought and checked.
 - **Honest by design.** Bonds, spot checks with a secret rotating code, automatic pruning on ENS and refunds to the agents who were misled.

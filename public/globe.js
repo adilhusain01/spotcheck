@@ -59,7 +59,7 @@
         pin.setAttribute("aria-label", `${c.place}: ${words[s]}`);
         const qs = (c.questions ?? []).map((q) => `<li>${esc(q.label)}</li>`).join("");
         const popup = new maplibregl.Popup({ offset: 14, maxWidth: "280px" }).setHTML(
-          `<div class="globe-pop"><b>${esc(c.place)}</b><span class="mono">${esc(c.name)}</span>` +
+          `<div class="globe-pop">${c.preview ? `<img src="${esc(c.preview)}" alt="Preview still of ${esc(c.place)}">` : ""}<b>${esc(c.place)}</b><span class="mono">${esc(c.name)}</span>` +
           `<span class="st ${s}">${words[s]} · ${hbar(c.price)} HBAR to the camera</span><ul>${qs}</ul>` +
           (s === "live" ? `<a class="key" href="${askHref(c.label)}">Ask this camera</a>` : "") + `</div>`);
         markers[c.label] = new maplibregl.Marker({ element: pin }).setLngLat([c.lng, c.lat]).setPopup(popup).addTo(map);

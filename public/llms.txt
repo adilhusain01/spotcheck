@@ -1,6 +1,6 @@
 # Spotcheck
 
-> Ask a live camera what is true at a real place right now, paid per answer over x402 on Hedera testnet. Cameras are found by ENS name under spotcheck.eth (Sepolia).
+> Live crowding, blockages, traffic and activity at real places, from cameras people opt in to share. Each camera has a free preview still of its view; a live answer from a fresh photo is paid per question over x402 on Hedera testnet. Cameras are found by ENS name under spotcheck.eth (Sepolia).
 
 - [Agent skill: how to list cameras, ask and pay](https://spotcheck.adilhusain.dev/SKILL.md)
 - [Camera list, free JSON](https://spotcheck-api.adilhusain.dev/api/cameras)
